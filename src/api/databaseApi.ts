@@ -1,4 +1,5 @@
 import type { WeeklyActivity } from '../types/models';
+import { omitUndefined } from '../utils/omitUndefined';
 import { weekKeyForDate } from '../utils/qotdDates';
 import type { AtlasEntry, FunPack, Game, HerConfig, NextVisit, QotdAnswer, QotdCategory, QotdDay, TimezoneConfig, Transaction, UserRole, WorkTask } from '../types/models';
 import { db } from './firebaseClient';
@@ -62,14 +63,20 @@ export function deleteTask(id: string): Promise<void> {
 }
 
 export async function saveGame(game: Game, existingGames: Game[]): Promise<void> {
-  if (game.now) {
-    const updates: Record<string, boolean> = {};
-    existingGames.filter(g => g.now).forEach(g => {
-      updates[`games/${g.id}/now`] = false;
+  // `set()` replaces the whole record and throws if any value is undefined
+  // (for example coverThumb on a game with no thumbnail). Write defined fields
+  // only, so a missing optional is skipped and an existing cover stays put.
+  const saved = omitUndefined(game);
+  const updates: Record<string, unknown> = {};
+  if (saved.now) {
+    existingGames.filter(other => other.now && other.id !== saved.id).forEach(other => {
+      updates[`games/${other.id}/now`] = false;
     });
-    if (Object.keys(updates).length) await db.ref().update(updates);
   }
-  await db.ref(`games/${game.id}`).set(game);
+  Object.entries(saved).forEach(([key, value]) => {
+    updates[`games/${saved.id}/${key}`] = value;
+  });
+  await db.ref().update(updates);
 }
 
 export function deleteGame(id: string): Promise<void> {

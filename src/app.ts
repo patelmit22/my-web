@@ -1563,7 +1563,7 @@ export class DashboardApp {
         platform: qs<HTMLSelectElement>('#m-gplat').value,
         status: qs<HTMLSelectElement>('#m-gstatus').value as GameStatus,
         cover: uploadedCover || formValue(document, '#m-gcover'),
-        coverThumb: coverThumb || undefined,
+        ...(coverThumb ? { coverThumb } : {}),
         url: formValue(document, '#m-gurl'),
         clips: this.parseLines(formValue(document, '#m-gclips')),
         story: formValue(document, '#m-gstory'),
@@ -1608,7 +1608,7 @@ export class DashboardApp {
         now: checked(document, '#m-gd-now'),
         url: formValue(document, '#m-gd-url'),
         cover: uploadedCover || formValue(document, '#m-gd-cover'),
-        coverThumb: coverThumb || game.coverThumb,
+        ...(coverThumb ? { coverThumb } : {}),
         clips: this.parseLines(formValue(document, '#m-gd-clips')),
         story: formValue(document, '#m-gd-story'),
         media: [...(game.media || []), ...addedMedia]

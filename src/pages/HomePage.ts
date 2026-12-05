@@ -1,3 +1,4 @@
+import { renderDistanceTile, mountDistanceTile } from '../components/DistanceTile';
 import { renderRoseGreeting } from '../components/RoseGreeting';
 import type { AppState } from '../state/appState';
 import type { FinanceKind, Transaction } from '../types/models';
@@ -64,6 +65,7 @@ export function renderHomePage(state: AppState): string {
           <a href="#settings" class="feature-card__link feature-card__link--blue" data-bind="upcoming-link" data-action="edit-next-visit">${visit ? 'View plans →' : '+ Add one →'}</a>
         </div>
       </div>
+      ${renderDistanceTile(state)}
     </section>
     ${renderRoseWeekly(state)}
     <section class="tile-grid" aria-label="Your dashboard">
@@ -90,7 +92,11 @@ export function mountHomePage(root: ParentNode = document): () => void {
   };
   update();
   const timer = window.setInterval(update, 60000);
-  return () => window.clearInterval(timer);
+  const stopClocks = mountDistanceTile(root);
+  return () => {
+    window.clearInterval(timer);
+    stopClocks();
+  };
 }
 
 function renderRoseWeekly(state: AppState): string {

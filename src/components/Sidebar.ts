@@ -1,4 +1,5 @@
 import type { CurrentUser, PageId } from '../types/models';
+import { esc } from '../utils/sanitize';
 
 function icon(name: PageId | 'settings'): string {
   const icons = {
@@ -15,6 +16,17 @@ function icon(name: PageId | 'settings'): string {
   };
   return icons[name];
 }
+
+function initial(display: string): string {
+  return esc(Array.from(display.trim())[0]?.toUpperCase() || '?');
+}
+
+function accountMenuItems(): string {
+  return `<button type="button" role="menuitem" data-action="nav" data-page="settings">Settings</button>
+    <button type="button" role="menuitem" data-action="signout">Sign out</button>`;
+}
+
+const moreIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>';
 
 function navItem(page: PageId | 'settings', label: string, active: PageId, hidden = false): string {
   return `<button class="sb-item ${active === page ? 'active' : ''} ${hidden ? 'is-hidden' : ''}" data-action="nav" data-page="${page}" aria-label="${label}" ${active === page ? 'aria-current="page"' : ''}>
@@ -38,9 +50,28 @@ export function renderSidebar(active: PageId, user: CurrentUser): string {
       ${navItem('atlas', 'Atlas', active)}
       ${navItem('us', 'Us', active)}
       ${navItem('fun', 'Fun vault', active)}
+      <button type="button" class="sb-item sb-more account-menu-trigger" data-action="toggle-more" aria-label="More" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu">
+        ${moreIcon}
+        <span class="sb-tooltip">More</span>
+      </button>
     </nav>
     <div class="sb-bottom">
       <button class="sb-avatar ${user.role === 'her' ? 'her' : ''}" title="sign out" data-action="signout">${user.display[0].toUpperCase()}</button>
     </div>
   </aside>`;
+}
+
+export function renderMobileChrome(user: CurrentUser): string {
+  const her = user.role === 'her' ? 'her' : '';
+  return `<div class="mobile-chrome">
+    <div class="mobile-account">
+      <button type="button" class="mobile-avatar account-menu-trigger ${her}" data-action="toggle-account" aria-label="${esc(user.display)} account menu" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu">${initial(user.display)}</button>
+      <div id="account-menu" class="account-menu" role="menu" aria-label="Account" hidden>
+        ${accountMenuItems()}
+      </div>
+    </div>
+    <div id="more-menu" class="account-menu more-menu" role="menu" aria-label="More" hidden>
+      ${accountMenuItems()}
+    </div>
+  </div>`;
 }

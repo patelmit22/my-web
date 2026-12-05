@@ -33,7 +33,7 @@ import {
   voteQotd
 } from './api/databaseApi';
 import { ensureWorkoutProgramSeeded, saveWorkoutSession, subscribeWorkoutProgram, subscribeWorkoutSessions } from './api/workoutApi';
-import { renderSidebar } from './components/Sidebar';
+import { renderMobileChrome, renderSidebar } from './components/Sidebar';
 import { mountHomePage } from './pages/HomePage';
 import { Lightbox } from './components/Lightbox';
 import { openModal, closeModal } from './components/Modal';
@@ -127,6 +127,7 @@ export class DashboardApp {
     }
     morphHtml(this.root, `<div id="app-screen" class="screen active">
       ${renderSidebar(state.activePage, state.currentUser)}
+      ${renderMobileChrome(state.currentUser)}
       <main class="main">${this.renderCurrentPage()}</main>
     </div>
     <div id="modal-root">${renderModals(state)}</div>`);
@@ -216,10 +217,28 @@ export class DashboardApp {
     });
 
     document.addEventListener('click', event => {
+      const raw = event.target;
+      if (!(raw instanceof Element)) return;
+      if (raw.closest('.account-menu, .account-menu-trigger')) return;
+      this.closeAccountMenus(false);
+    }, true);
+
+    document.addEventListener('click', event => {
       const target = (event.target as HTMLElement).closest<HTMLElement>('[data-action]');
       if (!target) return;
       event.preventDefault();
       void this.handleAction(target, event);
+    });
+
+    document.addEventListener('focusin', event => {
+      const raw = event.target;
+      if (!(raw instanceof Element)) return;
+      if (raw.closest('.account-menu, .account-menu-trigger')) return;
+      this.closeAccountMenus(false);
+    });
+
+    window.matchMedia('(max-width: 720px)').addEventListener('change', event => {
+      if (!event.matches) this.closeAccountMenus(false);
     });
 
     document.addEventListener('input', event => {
@@ -252,6 +271,7 @@ export class DashboardApp {
     }, true);
 
     document.addEventListener('keydown', event => {
+      if (this.handleAccountMenuKey(event)) return;
       const target = event.target as HTMLElement;
       if (event.key === 'Escape') {
         document.querySelectorAll('.modal-backdrop.open').forEach(modal => closeModal(modal.id));
@@ -320,6 +340,10 @@ export class DashboardApp {
       case 'nav':
         this.navigate(target.dataset.page as PageId);
         break;
+      case 'toggle-more':
+      case 'toggle-account':
+        this.toggleAccountMenu(target);
+        break;
       case 'home-story': {
         const entry = state.entries.find(item => String(item.id) === target.dataset.id);
         state.atlasSection = 'stories';
@@ -339,7 +363,10 @@ export class DashboardApp {
         break;
       }
       case 'signout':
-        if (confirm('sign out?')) await signOut();
+        if (confirm('sign out?')) {
+          this.closeAccountMenus(false);
+          await signOut();
+        }
         break;
       case 'open-entry-modal':
         this.resetEntryModal();
@@ -625,12 +652,76 @@ export class DashboardApp {
     }
   }
 
+  private toggleAccountMenu(trigger: HTMLElement): void {
+    const menu = document.getElementById(trigger.getAttribute('aria-controls') || '');
+    if (!(menu instanceof HTMLElement)) return;
+    const opening = menu.hidden;
+    this.closeAccountMenus(false);
+    if (!opening) return;
+    menu.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.classList.add('active');
+    menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }
+
+  private closeAccountMenus(restoreFocus: boolean): void {
+    const open = document.querySelector<HTMLElement>('.account-menu:not([hidden])');
+    if (!open) return;
+    const trigger = document.querySelector<HTMLElement>(`[aria-controls="${open.id}"]`);
+    document.querySelectorAll<HTMLElement>('.account-menu').forEach(menu => {
+      menu.hidden = true;
+    });
+    document.querySelectorAll<HTMLElement>('.account-menu-trigger').forEach(button => {
+      button.setAttribute('aria-expanded', 'false');
+      button.classList.remove('active');
+    });
+    if (restoreFocus) trigger?.focus();
+  }
+
+  private handleAccountMenuKey(event: KeyboardEvent): boolean {
+    const open = document.querySelector<HTMLElement>('.account-menu:not([hidden])');
+    if (!open) return false;
+    const items = [...open.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeAccountMenus(true);
+      return true;
+    }
+    if (!items.length) return false;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const index = active ? items.indexOf(active) : -1;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = event.key === 'ArrowDown'
+        ? items[(index + 1 + items.length) % items.length]
+        : items[(index - 1 + items.length) % items.length];
+      next.focus();
+      return true;
+    }
+    if (event.key === 'Tab') {
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (active === first || index < 0)) {
+        event.preventDefault();
+        last.focus();
+        return true;
+      }
+      if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+        return true;
+      }
+    }
+    return false;
+  }
+
   private resolveAllowedPage(page: PageId): PageId {
     if (page === 'train' && state.currentUser?.role !== 'me') return 'home';
     return page;
   }
 
   private navigate(page: PageId, pushHistory = true): void {
+    this.closeAccountMenus(false);
     const nextPage = this.resolveAllowedPage(page);
     const oldPage = state.activePage;
     state.activePage = nextPage;

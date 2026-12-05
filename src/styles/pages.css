@@ -1134,6 +1134,15 @@
 .settings-card-title{font-family:var(--font-ui);font-weight:700;margin-bottom:0.35rem}
 .settings-muted{color:var(--ink-dim)}
 .settings-email{font-family:var(--font-mono);font-size:0.85rem;margin-top:0.5rem;overflow-wrap:anywhere}
+.settings-signout{display:none}
+.settings-signout-btn{
+  min-height:44px;
+  padding:0.7rem 1.15rem;
+  color:#fecaca;
+  border-color:rgba(239,68,68,0.35);
+  background:rgba(239,68,68,0.08);
+}
+.settings-signout-btn:hover{background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.5)}
 .settings-help{font-size:0.85rem;line-height:1.6;margin-bottom:1rem}
 .settings-actions{display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;margin-top:0.5rem}
 .settings-actions .btn-primary{width:auto;min-width:120px;margin-top:0}
@@ -1960,5 +1969,21 @@
   }
   .train-set-row span{
     grid-column:1/-1;
+  }
+}
+
+@media (max-width:720px){
+  .page-header{padding-right:52px}
+  .home-page .home-header{padding-right:44px}
+  .settings-signout{display:block}
+  .settings-signout-btn{width:100%;justify-content:center}
+}
+
+/* Phones, and tablets without a mouse, zoom the page when a field is under 16px. */
+@media (max-width:720px), ((hover: none) and (pointer: coarse)) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="hidden"]):not([type="image"]):not([type="file"]),
+  textarea,
+  select{
+    font-size:16px !important;
   }
 }

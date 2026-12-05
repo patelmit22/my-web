@@ -44,6 +44,7 @@
 .home-page .hero__meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .home-page .hero__datetime{font-size:13.5px;color:rgba(242,238,251,0.4);font-variant-numeric:tabular-nums}
 .home-page .feature-row{position:relative;margin-bottom:40px;display:flex;flex-wrap:wrap;gap:20px}
+.home-page .feature-row .distance-tile{flex:1 1 100%;min-width:0;max-width:100%;margin:0;border-radius:22px}
 .home-page .feature-card{flex:1 1 320px;min-width:0;padding:28px;display:flex;flex-wrap:wrap;align-items:center;gap:20px}
 .home-page .feature-card--story{background:linear-gradient(120deg,rgba(251,191,36,0.08),rgba(255,255,255,0.03))}
 .home-page .feature-card--upcoming{background:linear-gradient(120deg,rgba(56,189,248,0.08),rgba(255,255,255,0.03))}

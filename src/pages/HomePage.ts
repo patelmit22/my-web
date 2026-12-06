@@ -1,4 +1,5 @@
 import { renderDistanceTile, mountDistanceTile } from '../components/DistanceTile';
+import { mountIndiaTrip, renderIndiaTrip } from '../components/IndiaTrip';
 import { renderRoseGreeting } from '../components/RoseGreeting';
 import type { AppState } from '../state/appState';
 import type { FinanceKind, Transaction } from '../types/models';
@@ -47,6 +48,7 @@ export function renderHomePage(state: AppState): string {
         <div class="hero__meta"><span class="hero__datetime" data-bind="datetime">${esc(greeting.timestamp)}</span></div>
       </div>
     </section>
+    ${renderIndiaTrip()}
     <section class="feature-row">
       <div class="glass rise feature-card feature-card--story">
         <div class="feature-card__icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
@@ -93,9 +95,11 @@ export function mountHomePage(root: ParentNode = document): () => void {
   update();
   const timer = window.setInterval(update, 60000);
   const stopClocks = mountDistanceTile(root);
+  const stopTrip = mountIndiaTrip(root);
   return () => {
     window.clearInterval(timer);
     stopClocks();
+    stopTrip();
   };
 }
 

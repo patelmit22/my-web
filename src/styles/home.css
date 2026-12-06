@@ -43,6 +43,32 @@
 .home-page .hero__quote{margin:0 0 16px;font-family:'Fraunces',serif;font-style:italic;font-size:14.5px;color:rgba(196,181,253,0.7)}
 .home-page .hero__meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .home-page .hero__datetime{font-size:13.5px;color:rgba(242,238,251,0.4);font-variant-numeric:tabular-nums}
+.home-page .india-trip{
+  position:relative;display:flex;align-items:center;gap:14px 16px;width:100%;max-width:800px;
+  margin:0 0 28px;padding:12px 14px 12px 12px;border-radius:18px;
+  background:linear-gradient(120deg,rgba(251,146,60,0.14),rgba(255,255,255,0.035));
+}
+.home-page .india-trip.glass:hover{transform:none!important;border-color:rgba(255,255,255,0.14);box-shadow:none}
+.home-page .india-trip__mark{
+  width:42px;height:42px;border-radius:13px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,rgba(251,146,60,0.38),rgba(255,255,255,0.05));
+}
+.home-page .india-trip__copy{flex:1 1 auto;min-width:0}
+.home-page .india-trip[data-phase="there"]{width:fit-content;max-width:100%}
+.home-page .india-trip__title{
+  margin:0;font-family:'Fraunces',serif;font-weight:500;font-size:17px;line-height:1.35;color:#f7f4ff;overflow-wrap:break-word;
+}
+.home-page .india-trip[data-phase="there"] .india-trip__sep,
+.home-page .india-trip__when:empty{display:none}
+.home-page .india-trip__when,.home-page .india-trip__place{white-space:nowrap}
+.home-page .india-trip__route{margin:3px 0 0;font-size:13.5px;line-height:1.45;color:#e7dff6}
+.home-page .india-trip[data-phase="there"] .india-trip__route,
+.home-page .india-trip__count:empty{display:none}
+.home-page .india-trip__count{
+  flex:0 0 auto;margin:0;padding:8px 14px;border-radius:999px;
+  background:#3f2912;border:1px solid rgba(255,236,179,0.55);color:#fff6d0;
+  font-size:13.5px;font-weight:600;letter-spacing:0.01em;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
 .home-page .feature-row{position:relative;margin-bottom:40px;display:flex;flex-wrap:wrap;gap:20px}
 .home-page .feature-row .distance-tile{flex:1 1 100%;min-width:0;max-width:100%;margin:0;border-radius:22px}
 .home-page .feature-card{flex:1 1 320px;min-width:0;padding:28px;display:flex;flex-wrap:wrap;align-items:center;gap:20px}
@@ -71,6 +97,16 @@
 .home-page .rose-greeting-toast,.home-page .weekly-tile{position:relative}
 .home-page :is(a,button):focus-visible{outline:2px solid #c4b5fd;outline-offset:5px}
 @media(max-width:640px){
+  .home-page .india-trip{
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+    column-gap:12px;row-gap:10px;max-width:none;padding:14px;
+  }
+  .home-page .india-trip__mark{grid-row:1;grid-column:1}
+  .home-page .india-trip__copy{grid-row:1;grid-column:2}
+  .home-page .india-trip__count{grid-row:2;grid-column:1 / -1;justify-self:start;margin-left:0}
+  .home-page .india-trip__title{font-size:16px}
+  .home-page .india-trip__sep{display:none}
+  .home-page .india-trip__when:not(:empty){display:block}
   .home-page{padding-bottom:110px}
   .home-page .tile-grid{grid-template-columns:repeat(2,minmax(96px,1fr))}
   .home-page .hero{flex-wrap:wrap}

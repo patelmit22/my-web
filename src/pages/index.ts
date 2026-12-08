@@ -6,6 +6,7 @@ export { filteredEntries, renderAtlasPage, renderEntriesList, renderMediaPreview
 export { renderGameCoverPreview, renderGamesPage, renderGameMediaPreviews } from './GamesPage';
 export { renderUsPage } from './UsPage';
 export { renderTrainPage } from './TrainPage';
+export { renderWhoopPage } from './WhoopPage';
 export { renderDocumentsPage } from './DocumentsPage';
 export { renderFunPage, renderFunPreviews } from './FunPage';
 export { renderSettingsPage } from './SettingsPage';

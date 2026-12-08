@@ -1,6 +1,7 @@
 import { mountRoseFab, renderRoseFab, unmountRoseFab, handleRoseAction } from './components/RoseFab';
 import { mountRoseGreeting, resetRoseGreeting } from './components/RoseGreeting';
 import { roseGreeting, roseWeekly } from './api/rose';
+import { connectWhoop, fetchWhoopSummary } from './api/whoop';
 import { subscribeWeekly, getWeekly, saveWeekly, markWeeklySeen } from './api/databaseApi';
 import { weekKeyForDate as isoWeekKey } from './utils/qotdDates';
 import { cleanAuthError, configureAuthPersistence, onAuthChanged, passwordResetFailureMessage, passwordResetSentMessage, resolveCurrentUser, sendPasswordResetEmail, signIn, signOut } from './api/authApi';
@@ -65,6 +66,7 @@ import {
   renderMediaPreviews,
   renderSettingsPage,
   renderTrainPage,
+  renderWhoopPage,
   renderUsPage,
   renderWorkMediaPreviews,
   renderWorkPage,
@@ -97,11 +99,21 @@ export class DashboardApp {
         state.roseBusy = false;
         state.weeklyActivity = null;
         state.currentUser = null;
+        state.whoop = null;
+        state.whoopStatus = 'idle';
+        state.whoopNotice = null;
+        state.whoopReason = null;
+        state.whoopTab = 'sleep';
         this.renderAuth();
         return;
       }
       state.currentUser = await resolveCurrentUser(user.email || '');
       state.activePage = 'home';
+      const whoopQuery = new URLSearchParams(window.location.search);
+      const whoopFlag = whoopQuery.get('whoop');
+      const whoopReason = whoopQuery.get('reason');
+      state.whoopNotice = whoopFlag === 'connected' || whoopFlag === 'error' ? whoopFlag : null;
+      state.whoopReason = whoopReason && /^[a-z0-9_]{1,40}$/.test(whoopReason) ? whoopReason : null;
       resetRoseGreeting();
       this.hydrateCachedData();
       this.renderApp();
@@ -111,6 +123,7 @@ export class DashboardApp {
       this.subscribeToData();
       if (state.currentUser.role === 'me') {
         void ensureWorkoutProgramSeeded().catch(error => this.showDataError('Train program', error));
+        this.loadWhoop();
       }
     });
   }
@@ -126,7 +139,7 @@ export class DashboardApp {
       return;
     }
     morphHtml(this.root, `<div id="app-screen" class="screen active">
-      ${renderSidebar(state.activePage, state.currentUser)}
+      ${renderSidebar(state.activePage === 'whoop' ? 'train' : state.activePage, state.currentUser)}
       <main class="main">${this.renderCurrentPage()}</main>
     </div>
     <div id="modal-root">${renderModals(state)}</div>`);
@@ -184,9 +197,10 @@ export class DashboardApp {
   }
 
   private syncSidebarActiveState(): void {
+    const active = state.activePage === 'whoop' ? 'train' : state.activePage;
     document.querySelectorAll<HTMLElement>('.sb-item[data-page]').forEach(item => {
-      item.classList.toggle('active', item.dataset.page === state.activePage);
-      if (item.dataset.page === state.activePage) item.setAttribute('aria-current', 'page');
+      item.classList.toggle('active', item.dataset.page === active);
+      if (item.dataset.page === active) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     });
   }
@@ -199,6 +213,7 @@ export class DashboardApp {
       case 'games': return renderGamesPage(state);
       case 'us': return renderUsPage(state);
       case 'train': return renderTrainPage(state);
+      case 'whoop': return renderWhoopPage({ role: state.currentUser?.role, status: state.whoopStatus, summary: state.whoop, notice: state.whoopNotice, reason: state.whoopReason }, state.whoopTab);
       case 'documents': return renderDocumentsPage(state);
       case 'fun': return renderFunPage(state);
       case 'settings': return renderSettingsPage(state);
@@ -466,6 +481,17 @@ export class DashboardApp {
       case 'train-finish-session':
         await this.finishTrainSession();
         break;
+      case 'whoop-connect':
+        await this.startWhoopConnect();
+        break;
+      case 'whoop-tab': {
+        const tab = target.dataset.tab;
+        if (tab === 'sleep' || tab === 'recovery' || tab === 'strain' || tab === 'workouts' || tab === 'cycles' || tab === 'profile') {
+          state.whoopTab = tab;
+          this.renderMainOnly();
+        }
+        break;
+      }
       case 'connect-drive':
         await this.connectDriveAndLoad();
         break;
@@ -660,8 +686,35 @@ export class DashboardApp {
   }
 
   private resolveAllowedPage(page: PageId): PageId {
-    if (page === 'train' && state.currentUser?.role !== 'me') return 'home';
+    if ((page === 'train' || page === 'whoop') && state.currentUser?.role !== 'me') return 'home';
     return page;
+  }
+
+  private loadWhoop(): void {
+    if (state.currentUser?.role !== 'me') return;
+    state.whoopStatus = 'loading';
+    void fetchWhoopSummary().then(summary => {
+      if (state.currentUser?.role !== 'me') return;
+      state.whoop = summary;
+      state.whoopStatus = 'ready';
+      this.renderWhoopSurfaces();
+    }).catch(() => {
+      if (state.currentUser?.role !== 'me') return;
+      state.whoopStatus = 'error';
+      this.renderWhoopSurfaces();
+    });
+  }
+
+  private renderWhoopSurfaces(): void {
+    if (state.activePage === 'home' || state.activePage === 'train' || state.activePage === 'whoop') this.renderMainOnly();
+  }
+
+  private async startWhoopConnect(): Promise<void> {
+    try {
+      await connectWhoop();
+    } catch (error) {
+      this.toast.show(error instanceof Error ? error.message : 'WHOOP did not connect', 'err');
+    }
   }
 
   private navigate(page: PageId, pushHistory = true): void {
@@ -710,7 +763,7 @@ export class DashboardApp {
 
   private pageFromHash(): PageId | null {
     const page = window.location.hash.replace('#', '') as PageId;
-    return ['home', 'finance', 'work', 'atlas', 'games', 'us', 'train', 'documents', 'fun', 'settings'].includes(page) ? page : null;
+    return ['home', 'finance', 'work', 'atlas', 'games', 'us', 'train', 'whoop', 'documents', 'fun', 'settings'].includes(page) ? page : null;
   }
 
   private subscribeToData(): void {

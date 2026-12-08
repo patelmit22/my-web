@@ -18,10 +18,14 @@ function allowlist(): Set<string> {
   return new Set(emails.map(email => email.trim().toLowerCase()).filter(email => email.includes('@')));
 }
 
-export async function requireRoseUser(event: HandlerEvent): Promise<HandlerResponse | null> {
+export type RoseAuth =
+  | { ok: true; uid: string; email: string }
+  | { ok: false; response: HandlerResponse };
+
+export async function verifyRoseUser(event: HandlerEvent): Promise<RoseAuth> {
   const header = event.headers?.authorization || event.headers?.Authorization || '';
   const token = /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1];
-  if (!token) return { statusCode: 401, body: 'sign in required' };
+  if (!token) return { ok: false, response: { statusCode: 401, body: 'sign in required' } };
 
   try {
     const { payload } = await jwtVerify(token, JWKS, {
@@ -35,11 +39,16 @@ export async function requireRoseUser(event: HandlerEvent): Promise<HandlerRespo
     const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
     const authTime = payload.auth_time;
     if (typeof payload.sub !== 'string' || !payload.sub || typeof payload.iat !== 'number' || payload.iat > now + 5 || typeof authTime !== 'number' || authTime > now + 5 || !email.includes('@')) {
-      return { statusCode: 401, body: 'sign in required' };
+      return { ok: false, response: { statusCode: 401, body: 'sign in required' } };
     }
-    if (!allowlist().has(email)) return { statusCode: 403, body: 'not allowed' };
-    return null;
+    if (!allowlist().has(email)) return { ok: false, response: { statusCode: 403, body: 'not allowed' } };
+    return { ok: true, uid: payload.sub, email };
   } catch {
-    return { statusCode: 401, body: 'sign in required' };
+    return { ok: false, response: { statusCode: 401, body: 'sign in required' } };
   }
+}
+
+export async function requireRoseUser(event: HandlerEvent): Promise<HandlerResponse | null> {
+  const result = await verifyRoseUser(event);
+  return result.ok ? null : result.response;
 }

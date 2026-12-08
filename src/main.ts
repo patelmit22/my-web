@@ -3,6 +3,7 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/pages.css';
 import './styles/home.css';
+import './styles/whoop.css';
 import { DashboardApp } from './app';
 
 const root = document.getElementById('app');

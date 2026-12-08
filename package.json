@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck:functions": "tsc -p tsconfig.functions.json",
+    "test:whoop": "esbuild netlify/functions/_whoop.test.ts --bundle --platform=node --format=esm --outfile=/tmp/whoop-oauth.test.mjs && node --test /tmp/whoop-oauth.test.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -15,6 +17,7 @@
   },
   "devDependencies": {
     "@netlify/functions": "^2.8.2",
+    "@types/node": "^26.6.11",
     "typescript": "^5.6.3",
     "vite": "^5.4.10"
   }

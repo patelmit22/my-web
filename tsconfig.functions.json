@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"],
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
+  },
+  "include": [
+    "netlify/functions/_whoop.ts",
+    "netlify/functions/_whoop.test.ts",
+    "netlify/functions/whoop-login.ts",
+    "netlify/functions/whoop-callback.ts",
+    "netlify/functions/whoop-data.ts",
+    "netlify/functions/_rose-auth.ts"
+  ]
+}

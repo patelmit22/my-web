@@ -66,6 +66,7 @@ export interface AppState {
   whoopTab: WhoopTab;
   homeDesk: HomeDeskData | null;
   deskEditingCountdown: boolean;
+  deskChoosingMood: boolean;
 }
 
 export const state: AppState = {
@@ -127,5 +128,6 @@ export const state: AppState = {
   whoopReason: null,
   whoopTab: 'sleep',
   homeDesk: null,
-  deskEditingCountdown: false
+  deskEditingCountdown: false,
+  deskChoosingMood: false
 };

@@ -9,6 +9,8 @@ import {
   daysUntilChicagoDate,
   emptyHomeDesk,
   factForDate,
+  goalForDate,
+  habitLevelAfterTap,
   normalizeHomeDesk,
   recipeForDate,
   weekDateKeys
@@ -37,6 +39,15 @@ describe('home desk', () => {
     assert.equal(desk.moods['2026-12-08'], 'good');
     assert.equal(desk.reading, 'Circe');
     assert.equal(normalizeHomeDesk(null).countdown.date, '2027-01-01');
+    assert.equal(normalizeHomeDesk({ checks: { '2026-12-08': { water: true, stretch: 3 } } }).checks['2026-12-08'].water, 7);
+    assert.equal(normalizeHomeDesk({ checks: { '2026-12-08': { stretch: 3 } } }).checks['2026-12-08'].stretch, 3);
+  });
+
+  it('fills habit dots up to the tap, and clears when that dot is tapped again', () => {
+    assert.equal(habitLevelAfterTap(0, 3), 3);
+    assert.equal(habitLevelAfterTap(3, 5), 5);
+    assert.equal(habitLevelAfterTap(5, 5), 0);
+    assert.equal(goalForDate('2026-12-08'), goalForDate('2026-12-08'));
   });
 
   it('shows the ten widgets only for the owner', () => {
@@ -52,6 +63,21 @@ describe('home desk', () => {
       assert.match(html, new RegExp(label));
     }
     assert.equal(html.includes('Quick links'), false);
+    assert.match(html, /Atomic Habits by James Clear/);
+    assert.match(html, /Huberman Lab/);
+    assert.match(html, /Grateful for: a warm meal and a little quiet/);
+    assert.match(html, new RegExp(goalForDate('2026-12-08')));
+    assert.equal(html.includes('data-desk="goal"'), false);
+    assert.equal(html.includes('Add a book'), false);
+    assert.equal((html.match(/data-action="desk-habit"/g) || []).length, 21);
+    const saved = emptyHomeDesk();
+    saved.moods['2026-12-08'] = 'good';
+    saved.checks['2026-12-08'] = { water: 4 };
+    const picked = renderHomeDesk({ role: 'me', display: 'Mit', desk: saved, editingCountdown: false, today: '2026-12-08' });
+    assert.match(picked, /desk-mood-picked/);
+    assert.match(picked, /data-action="desk-mood-change"/);
+    assert.equal(picked.includes('data-action="desk-mood"'), false);
+    assert.equal((picked.match(/desk-dot is-on/g) || []).length, 4);
     assert.equal(renderHomeDesk({ role: 'her', display: 'Her', desk: emptyHomeDesk(), editingCountdown: false, today: '2026-12-08' }), '');
     assert.equal(renderQuickLinks('her'), '');
     const links = renderQuickLinks('me');

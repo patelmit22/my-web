@@ -3,7 +3,7 @@ import { mountRoseGreeting, resetRoseGreeting } from './components/RoseGreeting'
 import { roseGreeting, roseWeekly } from './api/rose';
 import { subscribeWeekly, getWeekly, saveWeekly, markWeeklySeen } from './api/databaseApi';
 import { weekKeyForDate as isoWeekKey } from './utils/qotdDates';
-import { cleanAuthError, configureAuthPersistence, onAuthChanged, resolveCurrentUser, signIn, signOut } from './api/authApi';
+import { cleanAuthError, configureAuthPersistence, onAuthChanged, passwordResetFailureMessage, passwordResetSentMessage, resolveCurrentUser, sendPasswordResetEmail, signIn, signOut } from './api/authApi';
 import {
   clearNextVisit as clearNextVisitApi,
   deleteEntry,
@@ -314,6 +314,37 @@ export class DashboardApp {
     }
   }
 
+  private async handleForgotPassword(control: HTMLElement): Promise<void> {
+    if (!(control instanceof HTMLButtonElement) || control.disabled) return;
+    const email = formValue(document, '#email-input').toLowerCase();
+    const msg = qs<HTMLElement>('#auth-msg');
+    msg.className = 'auth-msg';
+    if (!isEmailAddress(email)) {
+      msg.textContent = 'Enter your email above first.';
+      msg.classList.add('err');
+      return;
+    }
+    control.disabled = true;
+    control.setAttribute('aria-busy', 'true');
+    try {
+      await sendPasswordResetEmail(email);
+      msg.textContent = passwordResetSentMessage;
+      msg.classList.add('ok');
+    } catch (error) {
+      const failure = passwordResetFailureMessage(error);
+      if (failure === null) {
+        msg.textContent = passwordResetSentMessage;
+        msg.classList.add('ok');
+      } else {
+        msg.textContent = failure;
+        msg.classList.add('err');
+      }
+    } finally {
+      control.disabled = false;
+      control.removeAttribute('aria-busy');
+    }
+  }
+
   private async handleAction(target: HTMLElement, event: Event): Promise<void> {
     const action = target.dataset.action;
     switch (action) {
@@ -338,6 +369,9 @@ export class DashboardApp {
         }
         break;
       }
+      case 'forgot-password':
+        await this.handleForgotPassword(target);
+        break;
       case 'signout':
         if (confirm('sign out?')) await signOut();
         break;
@@ -1997,6 +2031,10 @@ function videoFileToThumb(file: File): Promise<string> {
     video.src = url;
     video.load();
   });
+}
+
+function isEmailAddress(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 function normalizedDocName(value: string | undefined, fallback: string): string {

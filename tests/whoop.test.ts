@@ -20,7 +20,7 @@ import {
   tokenNeedsRefresh,
   trainRedirect,
   type WhoopTokenRecord
-} from './_whoop';
+} from '../netlify/functions/_whoop';
 
 const NOW = Date.parse('2026-12-08T18:00:00.000Z');
 

@@ -15,7 +15,7 @@
   },
   "include": [
     "netlify/functions/_whoop.ts",
-    "netlify/functions/_whoop.test.ts",
+    "tests/whoop.test.ts",
     "netlify/functions/whoop-login.ts",
     "netlify/functions/whoop-callback.ts",
     "netlify/functions/whoop-data.ts",

@@ -61,6 +61,7 @@ export function renderHomePage(state: AppState): string {
           display: state.currentUser?.display || 'Mit',
           desk: state.homeDesk,
           editingCountdown: state.deskEditingCountdown,
+          choosingMood: state.deskChoosingMood,
           today: localDateKey()
         })}
       </div>

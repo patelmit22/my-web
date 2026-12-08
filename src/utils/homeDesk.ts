@@ -9,7 +9,8 @@ export interface DeskGoal { text: string; progress: number; done: boolean }
 export interface DeskCountdown { label: string; date: string }
 export interface HomeDeskData {
   habits: Habit[];
-  checks: Record<string, Record<string, boolean>>;
+  /** How many of the seven dots are filled for that habit on that date. */
+  checks: Record<string, Record<string, number>>;
   moods: Record<string, MoodId>;
   countdown: DeskCountdown;
   goals: Record<string, DeskGoal>;
@@ -25,6 +26,41 @@ export const DEFAULT_HABITS: Habit[] = [
 ];
 
 export const DEFAULT_COUNTDOWN: DeskCountdown = { label: 'New Year 2027', date: '2027-01-01' };
+
+export const HABIT_DOTS = 7;
+
+/** Tap fills every dot up to the one Mit chose. Tapping that same dot again clears the row. */
+export function habitLevelAfterTap(current: number, dot: number): number {
+  if (dot < 1 || dot > HABIT_DOTS) return current;
+  return current === dot ? 0 : dot;
+}
+
+const DAILY_GOALS = [
+  'Drink a full bottle of water.',
+  'Stretch for five quiet minutes.',
+  'Read ten pages of something you like.',
+  'Take a ten-minute walk outside.',
+  'Eat one unrushed meal.',
+  'Step away from the phone for an hour.',
+  'Write down one thing that went well.',
+  'Tidy a single surface.',
+  'Go to bed on time tonight.',
+  'Send a short note to someone you like.',
+  'Stand up and move once each hour.',
+  'Prepare tomorrow’s bag before the evening.',
+  'Spend ten minutes in daylight.',
+  'Cook one simple thing at home.',
+  'Leave the desk for a real break.',
+  'Name one task and finish just that.'
+];
+
+export const READING_PLACEHOLDER = 'Atomic Habits by James Clear';
+export const LISTENING_PLACEHOLDER = 'Huberman Lab';
+export const GRATITUDE_PLACEHOLDER = 'a warm meal and a little quiet';
+
+export function goalForDate(dateKey: string): string {
+  return pickByDate(DAILY_GOALS, dateKey);
+}
 
 export const MOODS: Array<{ id: MoodId; emoji: string; label: string }> = [
   { id: 'low', emoji: '🌧️', label: 'low' },
@@ -201,14 +237,16 @@ function readHabit(value: unknown): Habit | null {
   return { id: row.id, name: clip(row.name, 24) || 'Habit' };
 }
 
-function readChecks(value: unknown): Record<string, Record<string, boolean>> {
+function readChecks(value: unknown): Record<string, Record<string, number>> {
   if (!value || typeof value !== 'object') return {};
-  const checks: Record<string, Record<string, boolean>> = {};
+  const checks: Record<string, Record<string, number>> = {};
   for (const [date, row] of Object.entries(value as Record<string, unknown>)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !row || typeof row !== 'object') continue;
-    const marks: Record<string, boolean> = {};
+    const marks: Record<string, number> = {};
     for (const [id, on] of Object.entries(row as Record<string, unknown>)) {
-      if (/^[a-z0-9-]{1,24}$/.test(id)) marks[id] = on === true;
+      if (!/^[a-z0-9-]{1,24}$/.test(id)) continue;
+      if (on === true) marks[id] = HABIT_DOTS;
+      else if (typeof on === 'number' && Number.isFinite(on)) marks[id] = Math.max(0, Math.min(HABIT_DOTS, Math.round(on)));
     }
     checks[date] = marks;
   }

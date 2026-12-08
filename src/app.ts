@@ -91,6 +91,7 @@ export class DashboardApp {
         state.whoopTab = 'sleep';
         state.homeDesk = null;
         state.deskEditingCountdown = false;
+        state.deskChoosingMood = false;
         this.renderAuth();
         return;
       }
@@ -506,10 +507,14 @@ export class DashboardApp {
         await this.startWhoopConnect();
         break;
       case 'desk-habit':
-        await this.toggleDeskHabit(target.dataset.id || '', target.dataset.date || '');
+        await this.setDeskHabit(target.dataset.id || '', Number(target.dataset.level || 0));
         break;
       case 'desk-mood':
         await this.saveDeskMood(target.dataset.mood || '');
+        break;
+      case 'desk-mood-change':
+        state.deskChoosingMood = true;
+        void this.paintHomeDesk();
         break;
       case 'desk-countdown-edit':
         state.deskEditingCountdown = true;
@@ -745,17 +750,28 @@ export class DashboardApp {
     await saveGoal(date, { text: text.slice(0, 80), progress, done: done || progress >= 100 });
   }
 
-  private async toggleDeskHabit(id: string, date: string): Promise<void> {
-    if (!id || !date) return;
-    const on = !state.homeDesk?.checks[date]?.[id];
-    try { await saveHabitCheck(date, id, on); }
+  private async setDeskHabit(id: string, dot: number): Promise<void> {
+    if (!id || !Number.isInteger(dot)) return;
+    const today = localDateKey();
+    const desk = state.homeDesk;
+    const current = desk?.checks[today]?.[id] || 0;
+    const { habitLevelAfterTap, emptyHomeDesk } = await import('./utils/homeDesk');
+    const level = habitLevelAfterTap(current, dot);
+    const base = desk || emptyHomeDesk();
+    state.homeDesk = { ...base, checks: { ...base.checks, [today]: { ...(base.checks[today] || {}), [id]: level } } };
+    void this.paintHomeDesk();
+    try { await saveHabitCheck(today, id, level); }
     catch (error) { this.showDataError('Home desk', error instanceof Error ? error : new Error('save failed')); }
   }
 
   private async saveDeskMood(mood: string): Promise<void> {
     if (!isMoodId(mood)) return;
-    const today = new Date();
-    const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const key = localDateKey();
+    const { emptyHomeDesk } = await import('./utils/homeDesk');
+    const base = state.homeDesk || emptyHomeDesk();
+    state.deskChoosingMood = false;
+    state.homeDesk = { ...base, moods: { ...base.moods, [key]: mood } };
+    void this.paintHomeDesk();
     try { await saveMood(key, mood); }
     catch (error) { this.showDataError('Home desk', error instanceof Error ? error : new Error('save failed')); }
   }
@@ -995,6 +1011,7 @@ export class DashboardApp {
       display: state.currentUser.display || 'Mit',
       desk: state.homeDesk,
       editingCountdown: state.deskEditingCountdown,
+      choosingMood: state.deskChoosingMood,
       today: localDateKey()
     }));
   }

@@ -40,8 +40,9 @@ export function saveHabitName(id: string, name: string): Promise<void> {
   }).then(() => undefined);
 }
 
-export function saveHabitCheck(date: string, id: string, on: boolean): Promise<void> {
-  return deskRef().child(`checks/${date}/${id}`).set(on);
+export function saveHabitCheck(date: string, id: string, level: number): Promise<void> {
+  const dots = Math.max(0, Math.min(7, Math.round(level)));
+  return deskRef().child(`checks/${date}/${id}`).set(dots);
 }
 
 export function saveMood(date: string, mood: MoodId): Promise<void> {

@@ -4,9 +4,13 @@ import {
   countdownFill,
   daysUntilChicagoDate,
   factForDate,
+  goalForDate,
+  GRATITUDE_PLACEHOLDER,
+  HABIT_DOTS,
+  LISTENING_PLACEHOLDER,
   MOODS,
-  recipeForDate,
-  weekDateKeys
+  READING_PLACEHOLDER,
+  recipeForDate
 } from '../utils/homeDesk';
 import { esc } from '../utils/sanitize';
 
@@ -15,6 +19,7 @@ export interface HomeDeskView {
   display: string;
   desk: HomeDeskData | null;
   editingCountdown: boolean;
+  choosingMood?: boolean;
   today: string;
   now?: Date;
 }
@@ -45,7 +50,7 @@ export function renderHomeDesk(view: HomeDeskView): string {
   return `<div class="desk-grid" aria-label="Owner desk">
     ${banner('Affirmation', affirmationForDate(view.today))}
     ${habits(desk, view.today)}
-    ${mood(desk, view.today, view.display || 'Mit')}
+    ${mood(desk, view.today, view.display || 'Mit', Boolean(view.choosingMood))}
     ${countdown(desk, now, view.editingCountdown)}
     ${goal(desk, view.today)}
     ${gratitude(desk, view.today)}
@@ -57,19 +62,19 @@ export function renderHomeDesk(view: HomeDeskView): string {
 
 function habits(desk: HomeDeskData | null, today: string): string {
   const list = desk?.habits || [];
-  const days = weekDateKeys(new Date(`${today}T12:00:00`));
   return `<article class="glass desk-tile desk-third">
     <p class="desk-kicker">Habit tracker</p>
-    ${list.map(habit => `<div class="desk-habit">
+    ${list.map(habit => {
+      const level = desk?.checks[today]?.[habit.id] || 0;
+      return `<div class="desk-habit">
       <input class="desk-rename" data-desk="habit-name" data-id="${esc(habit.id)}" value="${esc(habit.name)}" maxlength="24" aria-label="Rename ${esc(habit.name)}">
-      <div class="desk-dots">${days.map(date => {
-        const on = Boolean(desk?.checks[date]?.[habit.id]);
-        const isToday = date === today;
-        return isToday
-          ? `<button type="button" class="desk-dot ${on ? 'is-on' : ''}" data-action="desk-habit" data-id="${esc(habit.id)}" data-date="${date}" aria-pressed="${on}" aria-label="${esc(habit.name)} today"></button>`
-          : `<span class="desk-dot ${on ? 'is-on' : ''}" title="${date}"></span>`;
+      <div class="desk-dots" role="group" aria-label="${esc(habit.name)} today">${Array.from({ length: HABIT_DOTS }, (_, index) => {
+        const dot = index + 1;
+        const on = dot <= level;
+        return `<button type="button" class="desk-dot ${on ? 'is-on' : ''}" data-action="desk-habit" data-id="${esc(habit.id)}" data-level="${dot}" aria-pressed="${on}" aria-label="${esc(habit.name)}, ${dot} of ${HABIT_DOTS}"><span></span></button>`;
       }).join('')}</div>
-    </div>`).join('')}
+    </div>`;
+    }).join('')}
   </article>`;
 }
 
@@ -78,12 +83,20 @@ function banner(label: string, text: string, tone = 'amber'): string {
   return `<article class="glass desk-tile ${width} desk-banner desk-banner--${tone}"><p class="desk-kicker">${esc(label)}</p><p>${esc(text)}</p></article>`;
 }
 
-function mood(desk: HomeDeskData | null, today: string, display: string): string {
+function mood(desk: HomeDeskData | null, today: string, display: string, choosing: boolean): string {
   const current = desk?.moods[today];
+  const picked = current ? MOODS.find(item => item.id === current) : undefined;
+  const showChoices = !picked || choosing;
   return `<article class="glass desk-tile desk-third">
     <p class="desk-kicker desk-kicker--violet">Mood</p>
-    <p class="desk-ask">How are you feeling, ${esc(display)}?</p>
-    <div class="desk-moods">${MOODS.map(item => `<button type="button" class="desk-mood ${current === item.id ? 'is-on' : ''}" data-action="desk-mood" data-mood="${item.id}" aria-pressed="${current === item.id}" aria-label="${item.label}">${item.emoji}</button>`).join('')}</div>
+    ${showChoices
+      ? `<p class="desk-ask">How are you feeling, ${esc(display)}?</p>
+        <div class="desk-moods">${MOODS.map(item => `<button type="button" class="desk-mood ${current === item.id ? 'is-on' : ''}" data-action="desk-mood" data-mood="${item.id}" aria-pressed="${current === item.id}" aria-label="${item.label}">${item.emoji}</button>`).join('')}</div>`
+      : `<div class="desk-mood-picked">
+          <span class="desk-mood-picked__emoji" aria-hidden="true">${picked?.emoji || ''}</span>
+          <p class="desk-mood-picked__label">${esc(picked?.label || '')}</p>
+        </div>
+        <button type="button" class="desk-edit-btn desk-mood-change" data-action="desk-mood-change">Change</button>`}
   </article>`;
 }
 
@@ -111,30 +124,28 @@ function countdown(desk: HomeDeskData | null, now: Date, editing: boolean): stri
   </article>`;
 }
 
-function goal(desk: HomeDeskData | null, today: string): string {
-  const goal = desk?.goals[today];
-  const progress = goal?.done ? 100 : goal?.progress || 0;
+function goal(_desk: HomeDeskData | null, today: string): string {
   return `<article class="glass desk-tile desk-third">
     <p class="desk-kicker desk-kicker--mint">Daily goal</p>
-    <input class="desk-line" data-desk="goal" value="${esc(goal?.text || '')}" maxlength="80" placeholder="Today’s goal" aria-label="Today’s goal">
-    <div class="desk-bar" aria-hidden="true"><span style="width:${progress}%"></span></div>
-    <input type="range" min="0" max="100" value="${progress}" data-desk="goal-progress" aria-label="Goal progress">
-    <label class="desk-done"><input type="checkbox" data-desk="goal-done" ${goal?.done ? 'checked' : ''}> Done</label>
+    <p class="desk-reminder">${esc(goalForDate(today))}</p>
   </article>`;
 }
 
 function gratitude(desk: HomeDeskData | null, today: string): string {
+  const line = desk?.gratitude[today]?.trim() || GRATITUDE_PLACEHOLDER;
   return `<article class="glass desk-tile desk-third desk-banner desk-banner--amber">
     <p class="desk-kicker">Gratitude</p>
-    <input class="desk-serif" data-desk="gratitude" value="${esc(desk?.gratitude[today] || '')}" maxlength="200" placeholder="Grateful for: …" aria-label="Grateful for">
+    <p class="desk-serif">Grateful for: ${esc(line)}</p>
   </article>`;
 }
 
 function shelf(desk: HomeDeskData | null): string {
+  const reading = desk?.reading?.trim() || READING_PLACEHOLDER;
+  const listening = desk?.listening?.trim() || LISTENING_PLACEHOLDER;
   return `<article class="glass desk-tile desk-third">
     <p class="desk-kicker desk-kicker--violet">Reading / listening</p>
-    <label>Now reading<input data-desk="reading" value="${esc(desk?.reading || '')}" maxlength="80" placeholder="Add a book"></label>
-    <label>Now listening<input data-desk="listening" value="${esc(desk?.listening || '')}" maxlength="80" placeholder="Add a podcast"></label>
+    <p class="desk-shelf"><span>Now reading</span>${esc(reading)}</p>
+    <p class="desk-shelf"><span>Now listening</span>${esc(listening)}</p>
   </article>`;
 }
 

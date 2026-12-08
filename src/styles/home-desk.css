@@ -15,15 +15,16 @@
 .desk-kicker--mint{color:#5eead4}
 .desk-kicker--violet{color:#c4b5fd}
 .desk-kicker--amber{color:#fcd34d}
-.desk-habit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.desk-habit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
 .desk-rename,.desk-line,.desk-serif,.desk-edit input,.desk-tile label input{
   width:100%;border:0;background:transparent;color:#f4fbf9;font:inherit;font-size:13px;padding:2px 0;
 }
 .desk-rename{max-width:92px;font-weight:600}
-.desk-dots{display:flex;gap:4px}
-.desk-dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(94,234,212,0.55);background:transparent;padding:0}
+.desk-dots{display:flex;flex-wrap:wrap;gap:2px;max-width:100%}
+.desk-dot{width:24px;height:24px;border:0;border-radius:50%;background:transparent;padding:0;display:grid;place-items:center}
 button.desk-dot{cursor:pointer}
-.desk-dot.is-on{background:#5eead4;box-shadow:0 0 8px rgba(94,234,212,0.7)}
+.desk-dot span{width:12px;height:12px;border-radius:50%;border:1px solid rgba(94,234,212,0.55);background:transparent;display:block}
+.desk-dot.is-on span{background:#5eead4;box-shadow:0 0 8px rgba(94,234,212,0.7);border-color:#5eead4}
 .desk-banner p:last-child,.desk-serif{font-family:'Fraunces',serif;font-style:italic;font-size:16px;line-height:1.35;color:#fde68a;margin:0}
 .desk-banner--mint p:last-child{color:#d1fae5}
 .desk-links{display:flex;flex-wrap:wrap;gap:8px}
@@ -33,8 +34,15 @@ button.desk-dot{cursor:pointer}
   text-decoration:none;font-size:12px;font-weight:600;cursor:pointer;
 }
 .desk-ask{margin:0 0 8px;font-size:14px}
-.desk-moods{display:flex;gap:8px}
-.desk-mood{border:1px solid rgba(255,255,255,0.12);background:transparent;border-radius:999px;padding:4px 8px;font-size:18px;cursor:pointer}
+.desk-moods{display:flex;flex-wrap:wrap;gap:8px}
+.desk-mood{border:1px solid rgba(255,255,255,0.12);background:transparent;border-radius:999px;padding:4px 8px;min-width:36px;min-height:36px;font-size:18px;cursor:pointer}
+.desk-mood-picked{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.desk-mood-picked__emoji{font-size:40px;line-height:1}
+.desk-mood-picked__label{margin:0;font-size:18px;font-weight:600;text-transform:capitalize;color:#f5f3ff}
+.desk-mood-change{margin-top:10px}
+.desk-reminder{margin:0;font-family:'Fraunces',serif;font-size:16px;line-height:1.35;color:#f4fbf9}
+.desk-shelf{margin:8px 0 0;font-size:14px;line-height:1.35;color:#f4fbf9}
+.desk-shelf span{display:block;margin-bottom:2px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(242,238,251,0.55)}
 .desk-mood.is-on{border-color:#c4b5fd;box-shadow:0 0 0 1px #c4b5fd,0 0 16px rgba(196,181,253,0.45);background:rgba(196,181,253,0.16)}
 .desk-count{display:flex;align-items:center;gap:10px}
 .desk-count svg{width:54px;height:54px;transform:rotate(-90deg)}

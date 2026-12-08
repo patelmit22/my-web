@@ -1,7 +1,9 @@
 import { mountRoseFab, renderRoseFab, unmountRoseFab, handleRoseAction } from './components/RoseFab';
 import { mountRoseGreeting, resetRoseGreeting } from './components/RoseGreeting';
 import { roseGreeting, roseWeekly } from './api/rose';
+import { isMoodId } from './utils/homeDesk';
 import { connectWhoop, fetchWhoopSummary } from './api/whoop';
+import { saveCountdown, saveGoal, saveGratitude, saveHabitCheck, saveHabitName, saveMood, saveShelf, subscribeHomeDesk } from './api/homeDeskApi';
 import { subscribeWeekly, getWeekly, saveWeekly, markWeeklySeen } from './api/databaseApi';
 import { weekKeyForDate as isoWeekKey } from './utils/qotdDates';
 import { cleanAuthError, configureAuthPersistence, onAuthChanged, passwordResetFailureMessage, passwordResetSentMessage, resolveCurrentUser, sendPasswordResetEmail, signIn, signOut } from './api/authApi';
@@ -104,6 +106,8 @@ export class DashboardApp {
         state.whoopNotice = null;
         state.whoopReason = null;
         state.whoopTab = 'sleep';
+        state.homeDesk = null;
+        state.deskEditingCountdown = false;
         this.renderAuth();
         return;
       }
@@ -297,6 +301,7 @@ export class DashboardApp {
       if (target.id === 'm-kfiles') this.handleWorkMediaFiles(target.files);
       if (target.id === 'm-kd-files') this.handleWorkMediaFiles(target.files, 'm-kd-prev', 'm-kd-files');
       if (target.id === 'doc-files') this.handleDocumentFiles(target.files);
+      if (target.dataset.desk) void this.saveDeskInput(target);
       if (target.id === 'fun-files') this.handleFunFiles(target.files);
     });
   }
@@ -483,6 +488,19 @@ export class DashboardApp {
         break;
       case 'whoop-connect':
         await this.startWhoopConnect();
+        break;
+      case 'desk-habit':
+        await this.toggleDeskHabit(target.dataset.id || '', target.dataset.date || '');
+        break;
+      case 'desk-mood':
+        await this.saveDeskMood(target.dataset.mood || '');
+        break;
+      case 'desk-countdown-edit':
+        state.deskEditingCountdown = true;
+        this.renderMainOnly();
+        break;
+      case 'desk-countdown-save':
+        await this.saveDeskCountdown(target);
         break;
       case 'whoop-tab': {
         const tab = target.dataset.tab;
@@ -690,6 +708,55 @@ export class DashboardApp {
     return page;
   }
 
+  private async saveDeskInput(target: HTMLInputElement): Promise<void> {
+    const today = new Date();
+    const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    try {
+      if (target.dataset.desk === 'habit-name') await saveHabitName(target.dataset.id || '', target.value);
+      if (target.dataset.desk === 'goal' || target.dataset.desk === 'goal-done' || target.dataset.desk === 'goal-progress') await this.persistGoal(key);
+      if (target.dataset.desk === 'gratitude') await saveGratitude(key, target.value);
+      if (target.dataset.desk === 'reading' || target.dataset.desk === 'listening') await saveShelf(target.dataset.desk, target.value);
+    } catch (error) {
+      this.showDataError('Home desk', error instanceof Error ? error : new Error('save failed'));
+    }
+  }
+
+  private async persistGoal(date: string): Promise<void> {
+    const text = document.querySelector<HTMLInputElement>('[data-desk="goal"]')?.value || '';
+    const done = Boolean(document.querySelector<HTMLInputElement>('[data-desk="goal-done"]')?.checked);
+    const slider = Number(document.querySelector<HTMLInputElement>('[data-desk="goal-progress"]')?.value || 0);
+    const progress = done ? 100 : Math.max(0, Math.min(100, Math.round(slider)));
+    await saveGoal(date, { text: text.slice(0, 80), progress, done: done || progress >= 100 });
+  }
+
+  private async toggleDeskHabit(id: string, date: string): Promise<void> {
+    if (!id || !date) return;
+    const on = !state.homeDesk?.checks[date]?.[id];
+    try { await saveHabitCheck(date, id, on); }
+    catch (error) { this.showDataError('Home desk', error instanceof Error ? error : new Error('save failed')); }
+  }
+
+  private async saveDeskMood(mood: string): Promise<void> {
+    if (!isMoodId(mood)) return;
+    const today = new Date();
+    const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    try { await saveMood(key, mood); }
+    catch (error) { this.showDataError('Home desk', error instanceof Error ? error : new Error('save failed')); }
+  }
+
+  private async saveDeskCountdown(target: HTMLElement): Promise<void> {
+    const root = target.closest('.desk-edit') || document;
+    const label = root.querySelector<HTMLInputElement>('[data-desk-label]')?.value.trim() || 'New Year 2027';
+    const date = root.querySelector<HTMLInputElement>('[data-desk-date]')?.value || '2027-01-01';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    try {
+      await saveCountdown({ label: label.slice(0, 40), date });
+      state.deskEditingCountdown = false;
+    } catch (error) {
+      this.showDataError('Home desk', error instanceof Error ? error : new Error('save failed'));
+    }
+  }
+
   private loadWhoop(): void {
     if (state.currentUser?.role !== 'me') return;
     state.whoopStatus = 'loading';
@@ -801,6 +868,10 @@ export class DashboardApp {
         saveCachedValue('nextVisit', state.nextVisit);
         rerenderHomeSettings();
       }, error => this.showDataError('Next visit', error)),
+      ...(state.currentUser?.role === 'me' ? [subscribeHomeDesk(desk => {
+        state.homeDesk = desk;
+        if (state.activePage === 'home') this.renderMainOnly();
+      }, error => this.showDataError('Home desk', error))] : []),
       subscribeList('entries', entries => {
         state.entries = entries.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
         saveCachedList('entries', state.entries);

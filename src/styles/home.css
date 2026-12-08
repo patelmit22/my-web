@@ -69,9 +69,12 @@
   background:#3f2912;border:1px solid rgba(255,236,179,0.55);color:#fff6d0;
   font-size:13.5px;font-weight:600;letter-spacing:0.01em;font-variant-numeric:tabular-nums;white-space:nowrap;
 }
+.home-page .home-hero-row{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(240px,.72fr);gap:12px;align-items:start;margin-bottom:12px}
+.home-page .home-hero-row .hero{margin-bottom:0}
 .home-page .home-top{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:12px;align-items:start;margin:0 0 16px}
 .home-page .home-top:not(.home-top--split){grid-template-columns:minmax(0,800px)}
 .home-page .home-top .india-trip{max-width:none;width:100%;margin:0}
+.home-page .home-top__lead{display:flex;flex-direction:column;gap:12px;min-width:0}
 .home-page .feature-row{position:relative;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px}
 .home-page .feature-row .distance-tile{flex:1 1 100%;min-width:0;max-width:100%;margin:0;border-radius:22px}
 .home-page .feature-card{flex:1 1 240px;min-width:0;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-radius:16px}
@@ -101,7 +104,7 @@
 .home-page .rose-greeting-toast,.home-page .weekly-tile{position:relative}
 .home-page :is(a,button):focus-visible{outline:2px solid #c4b5fd;outline-offset:5px}
 @media(max-width:800px){
-  .home-page .home-top,.home-page .home-top.home-top--split{grid-template-columns:1fr}
+  .home-page .home-top,.home-page .home-top.home-top--split,.home-page .home-hero-row{grid-template-columns:1fr}
 }
 @media(max-width:640px){
   .home-page .india-trip{

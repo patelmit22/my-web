@@ -1,4 +1,5 @@
 import type { WhoopSummary } from '../api/whoop';
+import type { HomeDeskData } from '../utils/homeDesk';
 import type { WhoopTab } from '../pages/WhoopPage';
 import type { RoseMessage, RoseModel, WeeklyActivity } from '../types/models';
 import type { AtlasEntry, AtlasSection, CurrentUser, DriveDoc, DriveOwner, FinanceKind, FunOwner, FunPack, Game, HerConfig, NextVisit, PageId, QotdDay, QotdScoreView, TimezoneConfig, Transaction, WorkTask, WorkoutDayType, WorkoutProgramDay, WorkoutSession } from '../types/models';
@@ -63,6 +64,8 @@ export interface AppState {
   whoopNotice: 'connected' | 'error' | null;
   whoopReason: string | null;
   whoopTab: WhoopTab;
+  homeDesk: HomeDeskData | null;
+  deskEditingCountdown: boolean;
 }
 
 export const state: AppState = {
@@ -122,5 +125,7 @@ export const state: AppState = {
   whoopStatus: 'idle',
   whoopNotice: null,
   whoopReason: null,
-  whoopTab: 'sleep'
+  whoopTab: 'sleep',
+  homeDesk: null,
+  deskEditingCountdown: false
 };

@@ -77,6 +77,14 @@
 .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(124,92,255,0.5)}
 .btn-primary:active{transform:translateY(0)}
 .btn-primary:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.auth-forgot{
+  display:inline-block;margin-top:0.85rem;padding:0;border:0;background:none;
+  color:var(--ink-dim);font-family:var(--font-body);font-size:0.82rem;line-height:1.4;
+  text-decoration:underline;text-underline-offset:0.18em;cursor:pointer;
+}
+.auth-forgot:hover{color:var(--accent)}
+.auth-forgot:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.auth-forgot:disabled{opacity:0.5;cursor:not-allowed}
 .auth-msg{margin-top:1rem;min-height:1.3rem;font-size:0.85rem;color:var(--ink-dim)}
 .auth-msg.ok{color:var(--ok)}
 .auth-msg.err{color:var(--err)}

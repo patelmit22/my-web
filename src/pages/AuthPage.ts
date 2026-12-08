@@ -8,8 +8,9 @@ export function renderAuthPage(): string {
         <input class="auth-input" id="email-input" type="email" placeholder="you@example.com" autocomplete="email">
         <input class="auth-input auth-password-input" id="password-input" type="password" placeholder="password" autocomplete="current-password">
         <button class="btn-primary" id="email-btn" type="submit">sign in →</button>
+        <button class="auth-forgot" id="forgot-password" type="button" data-action="forgot-password">Forgot password?</button>
       </form>
-      <div class="auth-msg" id="auth-msg"></div>
+      <div class="auth-msg" id="auth-msg" role="status" aria-live="polite"></div>
       <div class="auth-hint">only users created in Firebase Authentication can access this dashboard.</div>
     </div>
   </div>`;

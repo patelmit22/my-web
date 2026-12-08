@@ -1,4 +1,5 @@
 import { auth } from './firebaseClient';
+import { readCache, writeCache, type Cached } from '../utils/swr';
 
 /** Compact day from `GET /.netlify/functions/whoop-data`. A day is one WHOOP cycle. */
 export interface WhoopDay {
@@ -61,6 +62,9 @@ export interface WhoopSummary {
 
 const WHOOP_AUTHORIZE_ORIGIN = 'https://api.prod.whoop.com';
 const WHOOP_AUTHORIZE_PATH = '/oauth/oauth2/auth';
+const WHOOP_CACHE_KEY = 'whoop-summary-v1';
+/** Short enough that a new recovery still shows up, long enough to skip repeat loads. */
+export const WHOOP_CACHE_TTL_MS = 60_000;
 
 async function bearer(): Promise<string> {
   const token = await auth.currentUser?.getIdToken();
@@ -87,11 +91,17 @@ export async function connectWhoop(): Promise<void> {
   window.location.assign(target.toString());
 }
 
+export function cachedWhoopSummary(now = Date.now()): Cached<WhoopSummary> | null {
+  return readCache<WhoopSummary>(WHOOP_CACHE_KEY, WHOOP_CACHE_TTL_MS, now);
+}
+
 /** Last 7 days of recovery, sleep, strain, workouts, and profile. Tokens stay on the server. */
 export async function fetchWhoopSummary(): Promise<WhoopSummary> {
   const resp = await fetch('/.netlify/functions/whoop-data', {
     headers: { Authorization: `Bearer ${await bearer()}` }
   });
   if (!resp.ok) throw new Error(await resp.text());
-  return resp.json() as Promise<WhoopSummary>;
+  const summary = await resp.json() as WhoopSummary;
+  writeCache(WHOOP_CACHE_KEY, summary);
+  return summary;
 }

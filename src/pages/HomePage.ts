@@ -124,5 +124,5 @@ function renderRoseWeekly(state: AppState): string {
   const week = state.weeklyActivity;
   if (!week?.suggestion) return '';
   const seen = Boolean(week.seenBy?.[state.currentUser?.role || 'me']);
-  return `<div class="weekly-tile"><img class="rose-logo" src="/rose.svg" alt="" width="34" height="34"><div><strong>this week's fun from Rose</strong><p>${esc(week.suggestion)}</p></div><button type="button" data-action="rose-weekly-seen" ${seen ? 'disabled' : ''}>${seen ? 'saved for me' : 'love this'}</button></div>`;
+  return `<div class="weekly-tile"><img class="rose-logo" src="/rose.svg" alt="" width="34" height="34" loading="lazy" decoding="async"><div><strong>this week's fun from Rose</strong><p>${esc(week.suggestion)}</p></div><button type="button" data-action="rose-weekly-seen" ${seen ? 'disabled' : ''}>${seen ? 'saved for me' : 'love this'}</button></div>`;
 }

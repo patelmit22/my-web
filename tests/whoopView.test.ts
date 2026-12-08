@@ -6,6 +6,7 @@ const ready = {
   role: 'me' as const,
   status: 'ready' as const,
   notice: null,
+  reason: null,
   summary: {
     connected: true,
     days: [
@@ -33,11 +34,16 @@ describe('WHOOP views', () => {
   });
 
   it('offers connect when WHOOP is not linked and stays quiet on an error', () => {
-    const connect = renderHomeWhoop({ role: 'me', status: 'ready', notice: null, summary: { connected: false, reason: 'not_linked' } });
+    const connect = renderHomeWhoop({ role: 'me', status: 'ready', notice: null, reason: null, summary: { connected: false, reason: 'not_linked' } });
     assert.match(connect, /Connect WHOOP/);
     assert.equal(connect.includes('whoop-cards'), false);
-    const quiet = renderTrainWhoop({ role: 'me', status: 'error', notice: null, summary: null });
+    const quiet = renderTrainWhoop({ role: 'me', status: 'error', notice: null, reason: null, summary: null });
     assert.match(quiet, /quiet right now/);
     assert.equal(quiet.includes('whoop-today__facts'), false);
+    const coded = renderTrainWhoop({ role: 'me', status: 'ready', notice: 'error', reason: 'state_missing', summary: { connected: false, reason: 'not_linked' } });
+    assert.match(coded, /WHOOP did not connect\./);
+    assert.match(coded, /\(state_missing\)/);
+    const revoked = renderHomeWhoop({ role: 'me', status: 'ready', notice: null, reason: null, summary: { connected: false, reason: 'revoked', detail: 'data_unauthorized' } });
+    assert.match(revoked, /\(data_unauthorized\)/);
   });
 });

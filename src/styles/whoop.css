@@ -75,6 +75,7 @@
 .whoop-list strong{font-weight:600}
 .whoop-list em{font-style:normal;color:#99f6e4}
 .whoop-page__connect{padding:8px 0 4px}
+.whoop-reason{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;color:rgba(242,238,251,0.55)}
 
 @media (max-width:800px){
   .whoop-cards,.whoop-charts{grid-template-columns:1fr}

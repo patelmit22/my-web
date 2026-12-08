@@ -52,6 +52,7 @@ export interface WhoopBody {
 export interface WhoopSummary {
   connected: boolean;
   reason?: 'not_linked' | 'revoked';
+  detail?: string;
   days?: WhoopDay[];
   workouts?: WhoopWorkout[];
   profile?: WhoopProfile | null;

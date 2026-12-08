@@ -128,7 +128,7 @@ export function renderTrainPage(state: AppState): string {
       </div>
       <button class="btn-ghost" data-action="train-toggle-overview">${state.trainShowOverview ? 'hide overview' : 'show overview'}</button>
     </div>
-    ${renderTrainWhoop({ role: state.currentUser?.role, status: state.whoopStatus, summary: state.whoop, notice: state.whoopNotice })}
+    ${renderTrainWhoop({ role: state.currentUser?.role, status: state.whoopStatus, summary: state.whoop, notice: state.whoopNotice, reason: state.whoopReason })}
     ${renderWeekStrip(state)}
     <section class="train-panel">
       <div class="train-panel-top">

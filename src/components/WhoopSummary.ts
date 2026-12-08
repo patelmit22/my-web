@@ -7,6 +7,14 @@ export interface WhoopView {
   status: 'idle' | 'loading' | 'ready' | 'error';
   summary: WhoopSummary | null;
   notice: 'connected' | 'error' | null;
+  reason: string | null;
+}
+
+export function whoopReasonCode(view: WhoopView): string | null {
+  const detail = view.summary && !view.summary.connected ? view.summary.detail : null;
+  const fallback = view.summary && !view.summary.connected ? view.summary.reason : null;
+  const code = detail || (view.notice === 'error' ? view.reason : null) || fallback;
+  return code && /^[a-z0-9_]{1,40}$/.test(code) ? code : null;
 }
 
 export function renderHomeWhoop(view: WhoopView): string {
@@ -32,7 +40,7 @@ function homeBody(view: WhoopView): string {
       <div>
         <span>WHOOP</span>
         <strong>${retry ? 'Reconnect WHOOP' : 'Connect WHOOP'}</strong>
-        <p>${retry ? 'That connection did not finish. You can try again.' : 'A quiet read of sleep, recovery, and heart.'}</p>
+        <p>${retry ? `That connection did not finish. You can try again.${reasonNote(view)}` : 'A quiet read of sleep, recovery, and heart.'}</p>
       </div>
       <button type="button" class="btn-ghost" data-action="whoop-connect">${retry ? 'Try again' : 'Connect WHOOP'}</button>
     </article>`;
@@ -58,7 +66,7 @@ function trainBody(view: WhoopView): string {
   }
   if (!view.summary?.connected) {
     const retry = view.notice === 'error' || view.summary?.reason === 'revoked';
-    return `<p>${retry ? 'WHOOP did not connect.' : 'Connect WHOOP to see today\'s recovery and sleep.'}</p>
+    return `<p>${retry ? `WHOOP did not connect.${reasonNote(view)}` : 'Connect WHOOP to see today\'s recovery and sleep.'}</p>
       <button type="button" class="btn-ghost" data-action="whoop-connect">${retry ? 'Try again' : 'Connect WHOOP'}</button>`;
   }
   const days = view.summary.days || [];
@@ -81,6 +89,11 @@ function card(kind: string, label: string, band: string, words: string, icon: st
     <span class="whoop-card__words">${esc(words)}</span>
     <span class="whoop-card__more">View WHOOP →</span>
   </a>`;
+}
+
+function reasonNote(view: WhoopView): string {
+  const code = whoopReasonCode(view);
+  return code ? ` <span class="whoop-reason">(${esc(code)})</span>` : '';
 }
 
 function quiet(text: string): string {

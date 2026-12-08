@@ -102,14 +102,18 @@ export class DashboardApp {
         state.whoop = null;
         state.whoopStatus = 'idle';
         state.whoopNotice = null;
+        state.whoopReason = null;
         state.whoopTab = 'sleep';
         this.renderAuth();
         return;
       }
       state.currentUser = await resolveCurrentUser(user.email || '');
       state.activePage = 'home';
-      const whoopFlag = new URLSearchParams(window.location.search).get('whoop');
+      const whoopQuery = new URLSearchParams(window.location.search);
+      const whoopFlag = whoopQuery.get('whoop');
+      const whoopReason = whoopQuery.get('reason');
       state.whoopNotice = whoopFlag === 'connected' || whoopFlag === 'error' ? whoopFlag : null;
+      state.whoopReason = whoopReason && /^[a-z0-9_]{1,40}$/.test(whoopReason) ? whoopReason : null;
       resetRoseGreeting();
       this.hydrateCachedData();
       this.renderApp();
@@ -209,7 +213,7 @@ export class DashboardApp {
       case 'games': return renderGamesPage(state);
       case 'us': return renderUsPage(state);
       case 'train': return renderTrainPage(state);
-      case 'whoop': return renderWhoopPage({ role: state.currentUser?.role, status: state.whoopStatus, summary: state.whoop, notice: state.whoopNotice }, state.whoopTab);
+      case 'whoop': return renderWhoopPage({ role: state.currentUser?.role, status: state.whoopStatus, summary: state.whoop, notice: state.whoopNotice, reason: state.whoopReason }, state.whoopTab);
       case 'documents': return renderDocumentsPage(state);
       case 'fun': return renderFunPage(state);
       case 'settings': return renderSettingsPage(state);

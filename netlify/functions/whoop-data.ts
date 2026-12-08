@@ -22,7 +22,10 @@ export const handler: Handler = async event => {
     return jsonResponse(200, { connected: true, ...snapshot });
   } catch (error) {
     if (error instanceof WhoopNotLinkedError) return jsonResponse(200, { connected: false, reason: 'not_linked' });
-    if (error instanceof WhoopRevokedError) return jsonResponse(200, { connected: false, reason: 'revoked' });
+    if (error instanceof WhoopRevokedError) {
+      console.error('whoop-data', error.detail);
+      return jsonResponse(200, { connected: false, reason: 'revoked', detail: error.detail });
+    }
     if (error instanceof WhoopBusyError) return textResponse(503, 'WHOOP is busy, try again');
     console.error('whoop-data failed', error instanceof Error ? error.name : 'unknown');
     return textResponse(502, 'WHOOP is unavailable right now');

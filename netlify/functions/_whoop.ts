@@ -39,7 +39,7 @@ export class WhoopNotLinkedError extends Error {
 }
 
 export class WhoopRevokedError extends Error {
-  constructor() {
+  constructor(readonly detail: 'refresh_rejected' | 'data_unauthorized' = 'refresh_rejected') {
     super('revoked');
     this.name = 'WhoopRevokedError';
   }
@@ -60,7 +60,7 @@ export class WhoopUnauthorizedError extends Error {
 }
 
 export class WhoopTokenRejectedError extends Error {
-  constructor(readonly oauthError: string) {
+  constructor(readonly oauthError: string, readonly status = 0) {
     super('token rejected');
     this.name = 'WhoopTokenRejectedError';
   }
@@ -74,10 +74,17 @@ export class WhoopStorageError extends Error {
 }
 
 export class WhoopUnavailableError extends Error {
-  constructor() {
+  constructor(readonly status = 0) {
     super('WHOOP is unavailable right now');
     this.name = 'WhoopUnavailableError';
   }
+}
+
+/** Optional WHOOP calls must not wipe a fresh token. Body measurement is one of them. */
+export function classifyOptionalStatus(status: number): 'ok' | 'skip' | 'fail' {
+  if (status >= 200 && status < 300) return 'ok';
+  if (status === 401 || status === 403 || status === 404) return 'skip';
+  return 'fail';
 }
 
 export interface WhoopConfig {
@@ -279,7 +286,7 @@ export function isRtdbKey(value: string): boolean {
 }
 
 export function isAuthorizationCode(value: string): boolean {
-  return value.length >= 1 && value.length <= 1024 && /^[\x21-\x7E]+$/.test(value);
+  return value.length >= 1 && value.length <= 8192 && /^[\x21-\x7E]+$/.test(value);
 }
 
 export function buildOauthState(uid: string, now: number): OauthStateRecord {
@@ -494,7 +501,7 @@ export function textResponse(statusCode: number, body: string): HttpResult {
 
 export function trainRedirect(event: HeaderBag, flag: 'connected' | 'error', reason?: string): HttpResult {
   const origin = redirectOrigin(event);
-  const allowedReason = reason && ['denied', 'state', 'exchange', 'storage', 'missing'].includes(reason) ? reason : '';
+  const allowedReason = reason && ['denied', 'state', 'state_missing', 'state_expired', 'state_malformed', 'code_rejected', 'exchange', 'token_rejected', 'storage', 'missing', 'refresh_rejected', 'data_unauthorized'].includes(reason) ? reason : '';
   const query = flag === 'error'
     ? `whoop=error${allowedReason ? `&reason=${allowedReason}` : ''}`
     : 'whoop=connected';
@@ -513,16 +520,16 @@ export async function saveOauthState(state: string, record: OauthStateRecord): P
   await rtdbPut(`whoopOauthState/${state}`, record);
 }
 
-export async function lookupOauthState(state: string, now: number): Promise<string | null> {
-  if (!isOauthState(state)) return null;
+export async function lookupOauthState(state: string, now: number): Promise<{ uid: string } | { reason: 'missing' | 'expired' | 'malformed' }> {
+  if (!isOauthState(state)) return { reason: 'malformed' };
   const path = `whoopOauthState/${state}`;
   const snap = await rtdbGet(path);
   const parsed = readOauthState(snap.value, now);
   if (!parsed.ok) {
     if (parsed.reason === 'expired' && snap.etag) await rtdbCompareAndPut(path, null, snap.etag);
-    return null;
+    return { reason: parsed.reason };
   }
-  return parsed.uid;
+  return { uid: parsed.uid };
 }
 
 export async function consumeOauthState(state: string, now: number): Promise<string | null> {
@@ -575,7 +582,7 @@ export async function accessTokenFor(uid: string, options?: { rejectedAccessToke
       if (error instanceof WhoopTokenRejectedError) {
         const kept = await settleRejectedRefresh(uid, record.refreshToken);
         if (kept) return kept.accessToken;
-        throw new WhoopRevokedError();
+        throw new WhoopRevokedError('refresh_rejected');
       }
       await releaseLock(uid, decision.lockUntil, record.refreshToken);
       throw error;
@@ -602,7 +609,7 @@ export async function loadWhoopSnapshot(uid: string): Promise<WhoopSnapshot> {
   } catch (error) {
     if (error instanceof WhoopUnauthorizedError) {
       await clearWhoopTokens(uid);
-      throw new WhoopRevokedError();
+      throw new WhoopRevokedError('data_unauthorized');
     }
     throw error;
   }
@@ -755,18 +762,24 @@ async function requestWhoopToken(config: WhoopConfig, fields: Record<string, str
   try { body = await response.json(); } catch { body = null; }
   const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};
   const oauthError = typeof record.error === 'string' ? record.error : '';
+  const expiresIn = typeof record.expires_in === 'number' ? record.expires_in : Number(record.expires_in);
   if (response.status === 400 || response.status === 401) {
-    if (oauthError === 'invalid_grant' || oauthError === 'invalid_token') throw new WhoopTokenRejectedError(oauthError);
-    throw new WhoopUnavailableError();
+    console.error('whoop-token', fields.grant_type, response.status, oauthError || 'no_error_code');
+    if (oauthError === 'invalid_grant' || oauthError === 'invalid_token') throw new WhoopTokenRejectedError(oauthError, response.status);
+    throw new WhoopUnavailableError(response.status);
   }
-  if (!response.ok) throw new WhoopUnavailableError();
-  if (typeof record.access_token !== 'string' || typeof record.refresh_token !== 'string' || typeof record.expires_in !== 'number') {
-    throw new WhoopUnavailableError();
+  if (!response.ok) {
+    console.error('whoop-token', fields.grant_type, response.status, oauthError || 'no_error_code');
+    throw new WhoopUnavailableError(response.status);
+  }
+  if (typeof record.access_token !== 'string' || typeof record.refresh_token !== 'string' || !Number.isFinite(expiresIn)) {
+    console.error('whoop-token', fields.grant_type, response.status, 'missing_token_fields');
+    throw new WhoopUnavailableError(response.status);
   }
   return {
     access_token: record.access_token,
     refresh_token: record.refresh_token,
-    expires_in: record.expires_in,
+    expires_in: expiresIn,
     scope: typeof record.scope === 'string' ? record.scope : undefined
   };
 }
@@ -779,9 +792,9 @@ async function fetchWhoopSnapshot(accessToken: string): Promise<WhoopSnapshot> {
     whoopCollection<WhoopCycle>(accessToken, CYCLE_PATH, query),
     whoopCollection<WhoopRecovery>(accessToken, RECOVERY_PATH, query),
     whoopCollection<WhoopSleep>(accessToken, SLEEP_PATH, query),
-    settled(whoopCollection<WhoopWorkoutRaw>(accessToken, WORKOUT_PATH, query), [] as WhoopWorkoutRaw[]),
-    settled(whoopGetOptional<WhoopProfileRaw>(accessToken, PROFILE_PATH), null),
-    settled(whoopGetOptional<WhoopBodyRaw>(accessToken, BODY_PATH), null)
+    settled(whoopCollection<WhoopWorkoutRaw>(accessToken, WORKOUT_PATH, query), [] as WhoopWorkoutRaw[], 'workout'),
+    settled(whoopGetOptional<WhoopProfileRaw>(accessToken, PROFILE_PATH, 'profile'), null, 'profile'),
+    settled(whoopGetOptional<WhoopBodyRaw>(accessToken, BODY_PATH, 'body'), null, 'body')
   ]);
   return {
     days: summarizeWhoop(cycles, recoveries, sleeps),
@@ -791,11 +804,15 @@ async function fetchWhoopSnapshot(accessToken: string): Promise<WhoopSnapshot> {
   };
 }
 
-async function settled<T>(work: Promise<T>, fallback: T): Promise<T> {
+async function settled<T>(work: Promise<T>, fallback: T, label: string): Promise<T> {
   try {
     return await work;
   } catch (error) {
-    if (error instanceof WhoopUnauthorizedError) throw error;
+    if (error instanceof WhoopUnauthorizedError) {
+      console.error('whoop-data', 'optional_unauthorized', label, 401);
+      return fallback;
+    }
+    console.error('whoop-data', 'optional_failed', label, error instanceof Error ? error.name : 'unknown');
     return fallback;
   }
 }
@@ -843,11 +860,17 @@ async function whoopGet<T>(accessToken: string, pathAndQuery: string): Promise<T
   return readWhoopJson<T>(response);
 }
 
-async function whoopGetOptional<T>(accessToken: string, pathAndQuery: string): Promise<T | null> {
+async function whoopGetOptional<T>(accessToken: string, pathAndQuery: string, label: string): Promise<T | null> {
   const response = await whoopFetch(accessToken, pathAndQuery);
-  if (response.status === 401) throw new WhoopUnauthorizedError();
-  if (response.status === 403 || response.status === 404) return null;
-  if (!response.ok) throw new WhoopUnavailableError();
+  const kind = classifyOptionalStatus(response.status);
+  if (kind === 'skip') {
+    if (response.status === 401) console.error('whoop-data', 'optional_unauthorized', label, response.status);
+    return null;
+  }
+  if (kind === 'fail') {
+    console.error('whoop-data', 'optional_failed', label, response.status);
+    return null;
+  }
   return readWhoopJson<T>(response);
 }
 

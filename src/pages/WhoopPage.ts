@@ -1,5 +1,5 @@
 import type { WhoopDay, WhoopSummary } from '../api/whoop';
-import type { WhoopView } from '../components/WhoopSummary';
+import { whoopReasonCode, type WhoopView } from '../components/WhoopSummary';
 import { esc } from '../utils/sanitize';
 import { formatDuration, hasWhoopReadings } from '../utils/whoopBands';
 
@@ -37,12 +37,17 @@ function body(view: WhoopView, tab: WhoopTab): string {
   if (view.status === 'error') return `<p class="whoop-quiet">WHOOP is quiet right now. You can come back in a little while.</p>`;
   if (!view.summary?.connected) {
     return `<div class="whoop-page__connect">
-      <p>${view.summary?.reason === 'revoked' ? 'WHOOP access was turned off.' : 'Connect WHOOP to open this page.'}</p>
+      <p>${view.summary?.reason === 'revoked' ? 'WHOOP access was turned off.' : 'Connect WHOOP to open this page.'}${reasonNote(view)}</p>
       <button type="button" class="btn-ghost" data-action="whoop-connect">Connect WHOOP</button>
     </div>`;
   }
   const summary = view.summary;
   return `${tabs(tab)}<div class="whoop-panel">${panel(summary, tab)}</div>`;
+}
+
+function reasonNote(view: WhoopView): string {
+  const code = whoopReasonCode(view);
+  return code ? ` <span class="whoop-reason">(${esc(code)})</span>` : '';
 }
 
 function tabs(active: WhoopTab): string {

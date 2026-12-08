@@ -4,6 +4,7 @@ import {
   WHOOP_NOT_CONFIGURED,
   WHOOP_SCOPES,
   buildAuthorizeUrl,
+  classifyOptionalStatus,
   buildOauthState,
   clearedLock,
   createOauthState,
@@ -36,6 +37,15 @@ function tokens(overrides: Partial<WhoopTokenRecord> = {}): WhoopTokenRecord {
     ...overrides
   };
 }
+
+describe('optional WHOOP status', () => {
+  it('does not treat a missing-scope 401 as a fatal token failure', () => {
+    assert.equal(classifyOptionalStatus(401), 'skip');
+    assert.equal(classifyOptionalStatus(403), 'skip');
+    assert.equal(classifyOptionalStatus(200), 'ok');
+    assert.equal(classifyOptionalStatus(500), 'fail');
+  });
+});
 
 describe('oauth state', () => {
   it('creates an 8-character state, which is the length WHOOP requires', () => {

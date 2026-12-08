@@ -61,6 +61,7 @@ export interface AppState {
   whoop: WhoopSummary | null;
   whoopStatus: 'idle' | 'loading' | 'ready' | 'error';
   whoopNotice: 'connected' | 'error' | null;
+  whoopReason: string | null;
   whoopTab: WhoopTab;
 }
 
@@ -120,5 +121,6 @@ export const state: AppState = {
   whoop: null,
   whoopStatus: 'idle',
   whoopNotice: null,
+  whoopReason: null,
   whoopTab: 'sleep'
 };

@@ -1,14 +1,35 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  formatHrvDelta,
+  greenRecoveryStreak,
   heartBand,
   heartWords,
   homeWhoopCopy,
+  hrvVersusAverage,
+  quoteForDate,
   recoveryBand,
   recoveryWords,
   sleepBand,
-  sleepWords
+  sleepWords,
+  weekStrain
 } from '../src/utils/whoopBands';
+
+describe('home bento numbers', () => {
+  it('counts a green recovery streak and an HRV delta from real days', () => {
+    assert.equal(greenRecoveryStreak([
+      { date: '2026-12-08', score: 80 },
+      { date: '2026-12-07', score: 70 },
+      { date: '2026-12-06', score: 40 }
+    ], '2026-12-08'), 2);
+    assert.equal(greenRecoveryStreak([{ date: '2026-12-07', score: 90 }], '2026-12-08'), 1);
+    assert.equal(hrvVersusAverage(92, [80, 84]), 10);
+    assert.equal(formatHrvDelta(10), 'HRV +10 ms vs 7-day avg');
+    assert.equal(formatHrvDelta(-4), 'HRV −4 ms vs 7-day avg');
+    assert.equal(weekStrain([4.2, 6.1]), 10.3);
+    assert.equal(quoteForDate('2026-12-08'), quoteForDate('2026-12-08'));
+  });
+});
 
 describe('WHOOP bands', () => {
   it('turns sleep performance into gentle words', () => {

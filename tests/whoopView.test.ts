@@ -22,12 +22,18 @@ describe('WHOOP views', () => {
     assert.equal(renderTrainWhoop({ ...ready, role: 'her' }), '');
   });
 
-  it('uses words on the home cards and a short train strip', () => {
-    const home = renderHomeWhoop(ready);
-    assert.match(home, /Sleep is in good condition/);
-    assert.match(home, /You're recovered and ready to push/);
-    assert.match(home, /My heart is in good condition/);
-    assert.equal(home.includes('>80<'), false);
+  it('uses live numbers in one home bento and keeps a short train strip', () => {
+    const home = renderHomeWhoop(ready, { today: '2026-12-08', visitDate: '2026-12-20' });
+    assert.match(home, /WHOOP · TODAY/);
+    assert.match(home, /80%/);
+    assert.match(home, /7h 47m/);
+    assert.match(home, /90% performance/);
+    assert.match(home, /55/);
+    assert.match(home, /HRV 50 ms/);
+    assert.match(home, /Open full WHOOP page/);
+    assert.match(home, /Green-recovery streak/);
+    assert.match(home, /has-event/);
+    assert.equal(home.includes('View WHOOP'), false);
     const train = renderTrainWhoop(ready);
     assert.match(train, /ready to push/);
     assert.match(train, /Open full WHOOP page/);

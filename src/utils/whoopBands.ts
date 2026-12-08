@@ -129,3 +129,65 @@ function average(values: Array<number | null | undefined>): number | null {
   if (!numbers.length) return null;
   return numbers.reduce((sum, value) => sum + value, 0) / numbers.length;
 }
+
+export const DAILY_QUOTES = [
+  'Small things, done daily, add up.',
+  'Rest is part of the work.',
+  'Show up, then adjust.',
+  'Steady beats perfect.',
+  'One good night changes the day.',
+  'Leave a little in the tank.',
+  'The quiet days count too.'
+];
+
+export function quoteForDate(dateKey: string): string {
+  let hash = 0;
+  for (let i = 0; i < dateKey.length; i += 1) hash = (hash * 31 + dateKey.charCodeAt(i)) >>> 0;
+  return DAILY_QUOTES[hash % DAILY_QUOTES.length];
+}
+
+export function shiftDateKey(iso: string, days: number): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(Date.UTC(year, (month || 1) - 1, (day || 1) + days));
+  return date.toISOString().slice(0, 10);
+}
+
+/** Consecutive green recoveries (67+) ending today, or yesterday if today is not scored yet. */
+export function greenRecoveryStreak(days: Array<{ date: string; score: number | null }>, today: string): number {
+  const scores = new Map<string, number | null>();
+  for (const day of days) scores.set(day.date, day.score);
+  let cursor = scores.has(today) ? today : shiftDateKey(today, -1);
+  let streak = 0;
+  while (scores.has(cursor)) {
+    const score = scores.get(cursor);
+    if (typeof score !== 'number' || score < 67) break;
+    streak += 1;
+    cursor = shiftDateKey(cursor, -1);
+  }
+  return streak;
+}
+
+export function hrvVersusAverage(latest: number | null, earlier: Array<number | null>): number | null {
+  if (typeof latest !== 'number' || !Number.isFinite(latest)) return null;
+  const avg = average(earlier);
+  if (avg == null) return null;
+  return Math.round(latest - avg);
+}
+
+export function formatHrvDelta(delta: number): string {
+  const sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
+  return `HRV ${sign}${Math.abs(delta)} ms vs 7-day avg`;
+}
+
+export function weekStrain(values: Array<number | null>): number | null {
+  const numbers = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  if (!numbers.length) return null;
+  return Math.round(numbers.reduce((sum, value) => sum + value, 0) * 10) / 10;
+}
+
+export function formatWhoopDate(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return iso;
+  return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+    .toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}

@@ -1,11 +1,11 @@
 import type { Handler } from '@netlify/functions';
+import { requireRoseUser } from './_rose-auth';
 import { ROSE_SYSTEM } from './_rose-personality';
 
 interface ChatMessage { role: 'user' | 'assistant'; content: string; }
 interface RequestBody {
   messages: ChatMessage[];
-  model?: 'haiku' | 'sonnet';
-  systemOverride?: string;
+  model?: string;
   maxTokens?: number;
 }
 
@@ -13,6 +13,8 @@ const DEFAULT_MAX = 2400;
 
 export const handler: Handler = async event => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'method not allowed' };
+  const denied = await requireRoseUser(event);
+  if (denied) return denied;
   if (!process.env.ANTHROPIC_API_KEY) return { statusCode: 500, body: 'rose is unavailable right now' };
 
   let body: RequestBody;
@@ -28,9 +30,11 @@ export const handler: Handler = async event => {
     return { statusCode: 400, body: 'invalid messages' };
   }
 
+  if (body.model && body.model !== 'haiku' && body.model !== 'sonnet') {
+    return { statusCode: 400, body: 'invalid model' };
+  }
   const model = body.model === 'sonnet' ? 'claude-sonnet-4-6' : 'claude-haiku-4-5';
-  const system = body.systemOverride || ROSE_SYSTEM;
-  const max_tokens = Number.isInteger(body.maxTokens) && body.maxTokens! > 0 ? Math.min(body.maxTokens!, 8192) : DEFAULT_MAX;
+  const max_tokens = Number.isInteger(body.maxTokens) && body.maxTokens! > 0 ? Math.min(body.maxTokens!, DEFAULT_MAX) : DEFAULT_MAX;
 
   try {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
@@ -40,7 +44,7 @@ export const handler: Handler = async event => {
         'x-api-key': process.env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01'
       },
-      body: JSON.stringify({ model, max_tokens, system, messages: body.messages })
+      body: JSON.stringify({ model, max_tokens, system: ROSE_SYSTEM, messages: body.messages })
     });
 
     if (!resp.ok) {

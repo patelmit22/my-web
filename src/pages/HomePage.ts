@@ -1,4 +1,5 @@
 import { renderDistanceTile, mountDistanceTile } from '../components/DistanceTile';
+import { renderHomeDesk, renderQuickLinks } from '../components/HomeDesk';
 import { renderHomeWhoop } from '../components/WhoopSummary';
 import { mountIndiaTrip, renderIndiaTrip } from '../components/IndiaTrip';
 import { renderRoseGreeting } from '../components/RoseGreeting';
@@ -40,6 +41,7 @@ export function renderHomePage(state: AppState): string {
       </div>
     </header>
     ${renderRoseGreeting(state)}
+    <div class="home-hero-row">
     <section class="hero rise">
       <div class="avatar" aria-hidden="true">${esc(display.charAt(0).toUpperCase())}</div>
       <div class="hero__text">
@@ -49,8 +51,19 @@ export function renderHomePage(state: AppState): string {
         <div class="hero__meta"><span class="hero__datetime" data-bind="datetime">${esc(greeting.timestamp)}</span></div>
       </div>
     </section>
+    ${renderQuickLinks(state.currentUser?.role)}
+    </div>
     <div class="home-top ${state.currentUser?.role === 'me' ? 'home-top--split' : ''}">
-      ${renderIndiaTrip()}
+      <div class="home-top__lead">
+        ${renderIndiaTrip()}
+        ${renderHomeDesk({
+          role: state.currentUser?.role,
+          display: state.currentUser?.display || 'Mit',
+          desk: state.homeDesk,
+          editingCountdown: state.deskEditingCountdown,
+          today: localDateKey()
+        })}
+      </div>
       ${renderHomeWhoop({ role: state.currentUser?.role, status: state.whoopStatus, summary: state.whoop, notice: state.whoopNotice, reason: state.whoopReason }, { visitDate: visit?.date || null })}
     </div>
     <section class="feature-row">

@@ -9,7 +9,7 @@
     "test": "npm run test:whoop",
     "preview": "vite preview",
     "typecheck:functions": "tsc -p tsconfig.functions.json",
-    "test:whoop": "esbuild tests/whoop.test.ts tests/whoopBands.test.ts tests/whoopView.test.ts tests/homeDesk.test.ts --bundle --platform=node --format=esm --out-extension:.js=.mjs --outdir=/tmp/whoop-tests && node --test /tmp/whoop-tests/*.mjs"
+    "test:whoop": "esbuild tests/whoop.test.ts tests/whoopBands.test.ts tests/whoopView.test.ts tests/homeDesk.test.ts tests/perf.test.ts --bundle --platform=node --format=esm --out-extension:.js=.mjs --outdir=/tmp/whoop-tests && node --test /tmp/whoop-tests/*.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",

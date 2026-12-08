@@ -30,7 +30,8 @@
   width:56px;height:56px;border-radius:14px;
   display:flex;align-items:center;justify-content:center;
   background:transparent;border:1px solid transparent;
-  cursor:pointer;transition:all 0.25s cubic-bezier(0.4,0,0.2,1);
+  cursor:pointer;
+  transition:transform 0.25s cubic-bezier(0.4,0,0.2,1),opacity 0.25s cubic-bezier(0.4,0,0.2,1),background-color 0.25s cubic-bezier(0.4,0,0.2,1),color 0.25s cubic-bezier(0.4,0,0.2,1),border-color 0.25s cubic-bezier(0.4,0,0.2,1),box-shadow 0.25s cubic-bezier(0.4,0,0.2,1);
   color:var(--ink-dim);
 }
 .sb-item.is-hidden{display:none}
@@ -56,7 +57,7 @@
   font-family:var(--font-ui);font-size:0.8rem;font-weight:500;
   white-space:nowrap;opacity:0;pointer-events:none;
   border:1px solid var(--glass-border);
-  transition:all 0.2s;
+  transition:transform 0.2s ease,opacity 0.2s ease;
   z-index:100;
 }
 .sb-item:hover .sb-tooltip{opacity:1;transform:translateY(-50%) translateX(4px)}
@@ -76,11 +77,15 @@
   padding:2rem 2.5rem 3rem;
   min-height:100vh;
   overflow-x:hidden;
-  animation:fadein 0.35s ease;
+  animation:page-switch 0.35s ease;
 }
-@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.page{display:none;animation:fadein 0.4s ease}
+@keyframes page-switch{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page{display:none}
 .page.active{display:block}
+.main.is-switching > .page.active{animation:page-switch 0.2s ease}
+@media (prefers-reduced-motion: reduce){
+  .main,.page.active,.main.is-switching > .page.active{animation:none}
+}
 
 .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.8rem;gap:1rem;flex-wrap:wrap}
 .page-actions{display:flex;gap:0.65rem;align-items:center;flex-wrap:wrap}

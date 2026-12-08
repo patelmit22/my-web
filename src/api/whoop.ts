@@ -26,10 +26,36 @@ export interface WhoopDay {
   } | null;
 }
 
+export interface WhoopWorkout {
+  id: string;
+  sport: string;
+  start: string;
+  end: string | null;
+  date: string;
+  strain: number | null;
+  averageHr: number | null;
+  kilojoule: number | null;
+}
+
+export interface WhoopProfile {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+export interface WhoopBody {
+  heightMeter: number | null;
+  weightKilogram: number | null;
+  maxHeartRate: number | null;
+}
+
 export interface WhoopSummary {
   connected: boolean;
   reason?: 'not_linked' | 'revoked';
   days?: WhoopDay[];
+  workouts?: WhoopWorkout[];
+  profile?: WhoopProfile | null;
+  body?: WhoopBody | null;
 }
 
 const WHOOP_AUTHORIZE_ORIGIN = 'https://api.prod.whoop.com';
@@ -60,7 +86,7 @@ export async function connectWhoop(): Promise<void> {
   window.location.assign(target.toString());
 }
 
-/** Last 7 days of recovery, sleep, and cycle strain. Tokens stay on the server. */
+/** Last 7 days of recovery, sleep, strain, workouts, and profile. Tokens stay on the server. */
 export async function fetchWhoopSummary(): Promise<WhoopSummary> {
   const resp = await fetch('/.netlify/functions/whoop-data', {
     headers: { Authorization: `Bearer ${await bearer()}` }

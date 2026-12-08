@@ -6,7 +6,7 @@ import {
   WhoopNotLinkedError,
   WhoopRevokedError,
   jsonResponse,
-  recentWhoopDays,
+  loadWhoopSnapshot,
   textResponse,
   whoopIntegrationReady
 } from './_whoop';
@@ -18,8 +18,8 @@ export const handler: Handler = async event => {
   if (!whoopIntegrationReady()) return textResponse(503, WHOOP_NOT_CONFIGURED);
 
   try {
-    const days = await recentWhoopDays(auth.uid);
-    return jsonResponse(200, { connected: true, days });
+    const snapshot = await loadWhoopSnapshot(auth.uid);
+    return jsonResponse(200, { connected: true, ...snapshot });
   } catch (error) {
     if (error instanceof WhoopNotLinkedError) return jsonResponse(200, { connected: false, reason: 'not_linked' });
     if (error instanceof WhoopRevokedError) return jsonResponse(200, { connected: false, reason: 'revoked' });

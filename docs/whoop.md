@@ -76,7 +76,7 @@ This pull request does not change the live rules.
 
 `POST /.netlify/functions/whoop-login` with `Authorization: Bearer <Firebase ID token>`.
 
-The function reuses the Rose check: `jose` verifies the ID token against Google's securetoken JWKS for `our-atlas-6f5f7`, then the email allowlist. A redirect cannot send that header. Putting the ID token in the query string would leak it to WHOOP and into history, so the function does not redirect. It stores a random state (43 characters, WHOOP requires at least 8) bound to the Firebase uid and returns `{ "url": "..." }`. `connectWhoop()` in `src/api/whoop.ts` navigates to that URL.
+The function reuses the Rose check: `jose` verifies the ID token against Google's securetoken JWKS for `our-atlas-6f5f7`, then the email allowlist. A redirect cannot send that header. Putting the ID token in the query string would leak it to WHOOP and into history, so the function does not redirect. It stores a random 8-character state (WHOOP's OAuth guide requires that length) bound to the Firebase uid and returns `{ "url": "..." }`. `connectWhoop()` in `src/api/whoop.ts` navigates to that URL.
 
 WHOOP sends the browser to `whoop-callback` with `code` and `state`. The callback checks the state, exchanges the code at `https://api.prod.whoop.com/oauth/oauth2/token`, writes the tokens under `whoopTokens/{uid}`, and redirects to `/?whoop=connected#train`. Failures redirect to `/?whoop=error&reason=denied|state|exchange|storage|missing#train`. The tokens are not in the URL or the JSON.
 
@@ -87,6 +87,9 @@ Data calls, checked against the [WHOOP API reference](https://developer.whoop.co
 - `GET https://api.prod.whoop.com/developer/v2/recovery`
 - `GET https://api.prod.whoop.com/developer/v2/activity/sleep`
 - `GET https://api.prod.whoop.com/developer/v2/cycle`
+- `GET https://api.prod.whoop.com/developer/v2/activity/workout`
+- `GET https://api.prod.whoop.com/developer/v2/user/profile/basic`
+- `GET https://api.prod.whoop.com/developer/v2/user/measurement/body` when the token's scopes allow it. The current login does not request `read:body_measurement`, so a 403 there is omitted instead of failing the page.
 
 Each call uses `start`, `end`, and `limit=25`, and follows `next_token` as `nextToken`.
 

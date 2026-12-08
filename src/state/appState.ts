@@ -1,3 +1,5 @@
+import type { WhoopSummary } from '../api/whoop';
+import type { WhoopTab } from '../pages/WhoopPage';
 import type { RoseMessage, RoseModel, WeeklyActivity } from '../types/models';
 import type { AtlasEntry, AtlasSection, CurrentUser, DriveDoc, DriveOwner, FinanceKind, FunOwner, FunPack, Game, HerConfig, NextVisit, PageId, QotdDay, QotdScoreView, TimezoneConfig, Transaction, WorkTask, WorkoutDayType, WorkoutProgramDay, WorkoutSession } from '../types/models';
 import type { MediaPick } from '../utils/media';
@@ -56,6 +58,10 @@ export interface AppState {
   trainSelectedDate: string;
   trainExpandedLogs: Record<string, boolean>;
   trainShowOverview: boolean;
+  whoop: WhoopSummary | null;
+  whoopStatus: 'idle' | 'loading' | 'ready' | 'error';
+  whoopNotice: 'connected' | 'error' | null;
+  whoopTab: WhoopTab;
 }
 
 export const state: AppState = {
@@ -110,5 +116,9 @@ export const state: AppState = {
   workoutSessions: [],
   trainSelectedDate: '',
   trainExpandedLogs: {},
-  trainShowOverview: true
+  trainShowOverview: true,
+  whoop: null,
+  whoopStatus: 'idle',
+  whoopNotice: null,
+  whoopTab: 'sleep'
 };

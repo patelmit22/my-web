@@ -17,6 +17,7 @@ import {
   resolveWhoopConfig,
   sleepDurationMilli,
   summarizeWhoop,
+  summarizeWorkouts,
   tokenNeedsRefresh,
   trainRedirect,
   type WhoopTokenRecord
@@ -37,13 +38,14 @@ function tokens(overrides: Partial<WhoopTokenRecord> = {}): WhoopTokenRecord {
 }
 
 describe('oauth state', () => {
-  it('creates an unguessable state of at least 8 characters', () => {
+  it('creates an 8-character state, which is the length WHOOP requires', () => {
     const first = createOauthState();
     const second = createOauthState();
+    assert.equal(first.length, 8);
     assert.equal(isOauthState(first), true);
-    assert.ok(first.length >= 8);
+    assert.equal(isOauthState('short'), false);
+    assert.equal(isOauthState(`${first}extra`), false);
     assert.notEqual(first, second);
-    assert.equal(first.includes('.'), false);
   });
 
   it('binds a state to a uid until it expires', () => {
@@ -173,6 +175,17 @@ describe('summary', () => {
     assert.equal(days[0].sleep?.durationMilli, 14900000 + 6600000 + 5800000);
     assert.equal(localDateFromWhoop('2022-04-24T02:25:44.774Z', '-05:00'), '2022-04-23');
     assert.equal(sleepDurationMilli(undefined, '2022-04-24T02:00:00.000Z', '2022-04-24T03:00:00.000Z'), 60 * 60 * 1000);
+    const workouts = summarizeWorkouts([{
+      id: 'w1',
+      start: '2022-04-24T15:00:00.000Z',
+      end: '2022-04-24T16:00:00.000Z',
+      timezone_offset: '-05:00',
+      sport_name: 'running',
+      score: { strain: 8.2, average_heart_rate: 142, kilojoule: 900 }
+    }]);
+    assert.equal(workouts[0].sport, 'running');
+    assert.equal(workouts[0].date, '2022-04-24');
+    assert.equal(workouts[0].strain, 8.2);
   });
 });
 

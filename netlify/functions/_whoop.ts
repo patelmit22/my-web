@@ -22,6 +22,11 @@ const WHOOP_API = 'https://api.prod.whoop.com/developer';
 const RECOVERY_PATH = '/v2/recovery';
 const SLEEP_PATH = '/v2/activity/sleep';
 const CYCLE_PATH = '/v2/cycle';
+const WORKOUT_PATH = '/v2/activity/workout';
+const PROFILE_PATH = '/v2/user/profile/basic';
+const BODY_PATH = '/v2/user/measurement/body';
+// WHOOP's OAuth guide says state must be eight characters long.
+const STATE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const FIREBASE_SCOPES = 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email';
 const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -100,6 +105,36 @@ export interface WhoopIssuedTokens {
   refresh_token: string;
   expires_in: number;
   scope?: string;
+}
+
+export interface WhoopWorkout {
+  id: string;
+  sport: string;
+  start: string;
+  end: string | null;
+  date: string;
+  strain: number | null;
+  averageHr: number | null;
+  kilojoule: number | null;
+}
+
+export interface WhoopProfile {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+export interface WhoopBody {
+  heightMeter: number | null;
+  weightKilogram: number | null;
+  maxHeartRate: number | null;
+}
+
+export interface WhoopSnapshot {
+  days: WhoopDay[];
+  workouts: WhoopWorkout[];
+  profile: WhoopProfile | null;
+  body: WhoopBody | null;
 }
 
 export interface WhoopDay {
@@ -228,13 +263,15 @@ export function requireWhoopConfig(env: Env = process.env): WhoopConfig {
 }
 
 export function createOauthState(): string {
-  const bytes = new Uint8Array(32);
+  const bytes = new Uint8Array(8);
   webcrypto.getRandomValues(bytes);
-  return Buffer.from(bytes).toString('base64url');
+  let state = '';
+  for (const byte of bytes) state += STATE_ALPHABET[byte & 63];
+  return state;
 }
 
 export function isOauthState(value: string): boolean {
-  return /^[A-Za-z0-9_-]{8,128}$/.test(value);
+  return /^[A-Za-z0-9_-]{8}$/.test(value);
 }
 
 export function isRtdbKey(value: string): boolean {
@@ -403,6 +440,46 @@ export function summarizeWhoop(cycles: WhoopCycle[], recoveries: WhoopRecovery[]
   return days;
 }
 
+interface WhoopWorkoutRaw {
+  id?: string;
+  start?: string;
+  end?: string | null;
+  timezone_offset?: string;
+  sport_name?: string;
+  score?: { strain?: number; average_heart_rate?: number; kilojoule?: number } | null;
+}
+
+interface WhoopProfileRaw {
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+}
+
+interface WhoopBodyRaw {
+  height_meter?: number;
+  weight_kilogram?: number;
+  max_heart_rate?: number;
+}
+
+export function summarizeWorkouts(records: WhoopWorkoutRaw[]): WhoopWorkout[] {
+  const workouts: WhoopWorkout[] = [];
+  for (const record of records) {
+    if (typeof record?.start !== 'string') continue;
+    workouts.push({
+      id: typeof record.id === 'string' ? record.id : '',
+      sport: typeof record.sport_name === 'string' && record.sport_name.trim() ? record.sport_name.trim() : 'Workout',
+      start: record.start,
+      end: typeof record.end === 'string' ? record.end : null,
+      date: localDateFromWhoop(record.start, record.timezone_offset),
+      strain: typeof record.score?.strain === 'number' ? record.score.strain : null,
+      averageHr: typeof record.score?.average_heart_rate === 'number' ? record.score.average_heart_rate : null,
+      kilojoule: typeof record.score?.kilojoule === 'number' ? record.score.kilojoule : null
+    });
+  }
+  workouts.sort((a, b) => (a.start < b.start ? 1 : a.start > b.start ? -1 : 0));
+  return workouts;
+}
+
 export function jsonResponse(statusCode: number, body: unknown): HttpResult {
   return {
     statusCode,
@@ -507,10 +584,10 @@ export async function accessTokenFor(uid: string, options?: { rejectedAccessToke
   throw new WhoopBusyError();
 }
 
-export async function recentWhoopDays(uid: string): Promise<WhoopDay[]> {
+export async function loadWhoopSnapshot(uid: string): Promise<WhoopSnapshot> {
   let access = await accessTokenFor(uid);
   try {
-    return await fetchWhoopWindow(access);
+    return await fetchWhoopSnapshot(access);
   } catch (error) {
     if (!(error instanceof WhoopUnauthorizedError)) throw error;
   }
@@ -521,7 +598,7 @@ export async function recentWhoopDays(uid: string): Promise<WhoopDay[]> {
     throw error;
   }
   try {
-    return await fetchWhoopWindow(access);
+    return await fetchWhoopSnapshot(access);
   } catch (error) {
     if (error instanceof WhoopUnauthorizedError) {
       await clearWhoopTokens(uid);
@@ -694,16 +771,53 @@ async function requestWhoopToken(config: WhoopConfig, fields: Record<string, str
   };
 }
 
-async function fetchWhoopWindow(accessToken: string): Promise<WhoopDay[]> {
+async function fetchWhoopSnapshot(accessToken: string): Promise<WhoopSnapshot> {
   const end = new Date();
   const start = new Date(end.getTime() - WINDOW_MS);
   const query = { start: start.toISOString(), end: end.toISOString() };
-  const [cycles, recoveries, sleeps] = await Promise.all([
+  const [cycles, recoveries, sleeps, workouts, profile, body] = await Promise.all([
     whoopCollection<WhoopCycle>(accessToken, CYCLE_PATH, query),
     whoopCollection<WhoopRecovery>(accessToken, RECOVERY_PATH, query),
-    whoopCollection<WhoopSleep>(accessToken, SLEEP_PATH, query)
+    whoopCollection<WhoopSleep>(accessToken, SLEEP_PATH, query),
+    settled(whoopCollection<WhoopWorkoutRaw>(accessToken, WORKOUT_PATH, query), [] as WhoopWorkoutRaw[]),
+    settled(whoopGetOptional<WhoopProfileRaw>(accessToken, PROFILE_PATH), null),
+    settled(whoopGetOptional<WhoopBodyRaw>(accessToken, BODY_PATH), null)
   ]);
-  return summarizeWhoop(cycles, recoveries, sleeps);
+  return {
+    days: summarizeWhoop(cycles, recoveries, sleeps),
+    workouts: summarizeWorkouts(workouts),
+    profile: profileView(profile),
+    body: bodyView(body)
+  };
+}
+
+async function settled<T>(work: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (error instanceof WhoopUnauthorizedError) throw error;
+    return fallback;
+  }
+}
+
+function profileView(raw: WhoopProfileRaw | null): WhoopProfile | null {
+  if (!raw) return null;
+  const firstName = typeof raw.first_name === 'string' ? raw.first_name : '';
+  const lastName = typeof raw.last_name === 'string' ? raw.last_name : '';
+  const email = typeof raw.email === 'string' ? raw.email : '';
+  if (!firstName && !lastName && !email) return null;
+  return { firstName, lastName, email };
+}
+
+function bodyView(raw: WhoopBodyRaw | null): WhoopBody | null {
+  if (!raw) return null;
+  const body = {
+    heightMeter: typeof raw.height_meter === 'number' ? raw.height_meter : null,
+    weightKilogram: typeof raw.weight_kilogram === 'number' ? raw.weight_kilogram : null,
+    maxHeartRate: typeof raw.max_heart_rate === 'number' ? raw.max_heart_rate : null
+  };
+  if (body.heightMeter == null && body.weightKilogram == null && body.maxHeartRate == null) return null;
+  return body;
 }
 
 async function whoopCollection<T>(accessToken: string, path: string, range: { start: string; end: string }): Promise<T[]> {
@@ -723,16 +837,31 @@ async function whoopCollection<T>(accessToken: string, path: string, range: { st
 }
 
 async function whoopGet<T>(accessToken: string, pathAndQuery: string): Promise<T> {
-  let response: Response;
+  const response = await whoopFetch(accessToken, pathAndQuery);
+  if (response.status === 401) throw new WhoopUnauthorizedError();
+  if (!response.ok) throw new WhoopUnavailableError();
+  return readWhoopJson<T>(response);
+}
+
+async function whoopGetOptional<T>(accessToken: string, pathAndQuery: string): Promise<T | null> {
+  const response = await whoopFetch(accessToken, pathAndQuery);
+  if (response.status === 401) throw new WhoopUnauthorizedError();
+  if (response.status === 403 || response.status === 404) return null;
+  if (!response.ok) throw new WhoopUnavailableError();
+  return readWhoopJson<T>(response);
+}
+
+async function whoopFetch(accessToken: string, pathAndQuery: string): Promise<Response> {
   try {
-    response = await fetch(`${WHOOP_API}${pathAndQuery}`, {
+    return await fetch(`${WHOOP_API}${pathAndQuery}`, {
       headers: { Authorization: `Bearer ${accessToken}` }
     });
   } catch {
     throw new WhoopUnavailableError();
   }
-  if (response.status === 401) throw new WhoopUnauthorizedError();
-  if (!response.ok) throw new WhoopUnavailableError();
+}
+
+async function readWhoopJson<T>(response: Response): Promise<T> {
   try {
     return await response.json() as T;
   } catch {

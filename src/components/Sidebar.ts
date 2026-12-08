@@ -1,6 +1,6 @@
 import type { CurrentUser, PageId } from '../types/models';
 
-function icon(name: PageId | 'settings'): string {
+function icon(name: Exclude<PageId, 'whoop'> | 'settings'): string {
   const icons = {
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12L12 3l9 9"/><path d="M5 10v10h14V10"/></svg>',
     finance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>',
@@ -16,7 +16,7 @@ function icon(name: PageId | 'settings'): string {
   return icons[name];
 }
 
-function navItem(page: PageId | 'settings', label: string, active: PageId, hidden = false): string {
+function navItem(page: Exclude<PageId, 'whoop'> | 'settings', label: string, active: PageId, hidden = false): string {
   return `<button class="sb-item ${active === page ? 'active' : ''} ${hidden ? 'is-hidden' : ''}" data-action="nav" data-page="${page}" aria-label="${label}" ${active === page ? 'aria-current="page"' : ''}>
     ${icon(page)}
     <span class="sb-tooltip">${label}</span>

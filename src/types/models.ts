@@ -192,7 +192,7 @@ export interface WorkoutSession {
   logs: Record<string, WorkoutSetLog[]>;
 }
 
-export type PageId = 'home' | 'finance' | 'work' | 'atlas' | 'games' | 'us' | 'train' | 'documents' | 'fun' | 'settings';
+export type PageId = 'home' | 'finance' | 'work' | 'atlas' | 'games' | 'us' | 'train' | 'whoop' | 'documents' | 'fun' | 'settings';
 
 export interface RoseMessage { role: 'user' | 'assistant'; content: string; }
 export type RoseModel = 'haiku' | 'sonnet';

@@ -1,5 +1,5 @@
 /* Home-only reference design. Shared page classes retain their existing styles elsewhere. */
-.main:has(> .home-page){padding:0;min-width:0}
+.main:has(> .home-page),.main--home{padding:0;max-width:none;width:100%;min-width:0}
 .home-page a{color:inherit;text-decoration:none}
 .home-page *{box-sizing:border-box}
 .home-page button{font-family:'Space Grotesk',sans-serif;cursor:pointer}
@@ -105,6 +105,9 @@
 .home-page :is(a,button):focus-visible{outline:2px solid #c4b5fd;outline-offset:5px}
 @media(max-width:800px){
   .home-page .home-top,.home-page .home-top.home-top--split,.home-page .home-hero-row{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  .home-page{padding-left:14px;padding-right:14px}
 }
 @media(max-width:640px){
   .home-page .india-trip{

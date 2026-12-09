@@ -135,7 +135,7 @@ export class DashboardApp {
     const page = renderRoute(state) ?? `<section class="page active" id="page-${state.activePage}"></section>`;
     morphHtml(this.root, `<div id="app-screen" class="screen active">
       ${renderSidebar(state.activePage === 'whoop' ? 'train' : state.activePage, state.currentUser)}
-      <main class="main">${page}</main>
+      <main class="main${state.activePage === 'home' ? ' main--home' : ''}">${page}</main>
     </div>
     <div id="modal-root">${renderModalShell()}</div>`);
     this.mountPageEffects(true);
@@ -179,6 +179,7 @@ export class DashboardApp {
       return Promise.resolve();
     }
     this.syncSidebarActiveState();
+    main.classList.toggle('main--home', page === 'home');
     const current = main.querySelector<HTMLElement>(':scope > .page');
     const samePage = current?.id === `page-${page}`;
     if (samePage && current) {

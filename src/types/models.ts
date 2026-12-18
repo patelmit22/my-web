@@ -59,6 +59,9 @@ export interface Transaction {
   symbol?: string;
   optionType?: 'covered_call' | 'put';
   store?: SubwayStore;
+  /** Calendar day the option traded, YYYY-MM-DD. Missing on older rows, which use `date`. */
+  tradeDate?: string;
+  pending?: boolean;
   date: string;
   by: UserRole;
 }

@@ -5,6 +5,7 @@ import { mountIndiaTrip, renderIndiaTrip } from '../components/IndiaTrip';
 import { renderRoseGreeting } from '../components/RoseGreeting';
 import type { AppState } from '../state/appState';
 import type { FinanceKind, Transaction } from '../types/models';
+import { cashEffect } from '../utils/financeOptions';
 import { currency, greetingTime } from '../utils/format';
 import { esc } from '../utils/sanitize';
 import { localDateKey } from '../data/qotdQuestions';
@@ -18,7 +19,7 @@ export function renderHomePage(state: AppState): string {
   const display = state.currentUser?.display || 'Mit';
   const balance = state.txns
     .filter(txn => ['option', 'spending', 'general'].includes(kindOf(txn)))
-    .reduce((sum, txn) => sum + (txn.type === 'in' ? Number(txn.amount) : -Number(txn.amount) || 0), 0);
+    .reduce((sum, txn) => sum + cashEffect(txn), 0);
   const latestStory = state.entries
     .filter(entry => !entry.section || entry.section === 'stories')
     .slice().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];

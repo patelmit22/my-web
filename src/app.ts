@@ -27,6 +27,7 @@ import {
   saveTask,
   saveTimezoneConfig as saveTimezoneConfigApi,
   saveTransaction,
+  saveTransactions,
   subscribeHerConfig,
   subscribeNextVisit,
   subscribeList,
@@ -51,6 +52,7 @@ import type { AtlasEntry, AtlasSection, DriveOwner, FinanceKind, FunOwner, FunPa
 import { checked, formValue, morphHtml, morphNode, qs } from './utils/dom';
 import { debounce } from './utils/debounce';
 import { compressImageFile, compressImage, fileToPick, releasePicks, serializeMedia, type MediaPick } from './utils/media';
+import { compareTxnsByTradeDateDesc, draftFromOption, financeKindOf, optionEntryName, optionTransactionsFromCsv, parseOptionCsv, parseTradeDate, readOptionDraft } from './utils/financeOptions';
 import { hasQotdAnswer } from './utils/qotdScore';
 import { DEFAULT_TIMEZONE_CONFIG, isValidTimezone, mergeTimezoneConfig } from './utils/timezones';
 import { dateFromSessionKey, dayTypeFor, sessionKey } from './utils/workoutSchedule';
@@ -268,6 +270,19 @@ export class DashboardApp {
       if (target.id === 'qotd-draft') {
         state.qotdDraft = (target as HTMLTextAreaElement).value;
       }
+      if (target.id === 'option-csv-text') {
+        state.optionImportText = (target as HTMLTextAreaElement).value;
+        if (state.optionImportPreview) {
+          state.optionImportPreview = null;
+          this.renderMainOnly();
+        }
+      }
+      if (target instanceof HTMLInputElement && (target.id === 'm-tdate' || target.id === 'edit-tdate')) {
+        const parsed = parseTradeDate(target.value);
+        const picker = document.getElementById(`${target.id}-pick`);
+        if (parsed && picker instanceof HTMLInputElement) picker.value = parsed;
+      }
+      if (target.id.startsWith('edit-t')) this.syncOptionDraft();
       if (target instanceof HTMLInputElement && target.classList.contains('doc-rename-input')) {
         const index = Number(target.dataset.docIndex || -1);
         if (index >= 0) state.docFileNames[index] = target.value;
@@ -321,6 +336,12 @@ export class DashboardApp {
       if (target.id === 'doc-files') this.handleDocumentFiles(target.files);
       if (target.dataset.desk) this.queueDeskSave(target);
       if (target.id === 'fun-files') this.handleFunFiles(target.files);
+      if (target.id === 'option-csv-file') void this.loadOptionCsvFile(target.files);
+      if (target.id === 'm-tdate-pick' || target.id === 'edit-tdate-pick') {
+        const text = document.getElementById(target.id.replace(/-pick$/, ''));
+        if (target.value && text instanceof HTMLInputElement) text.value = target.value;
+      }
+      if (target.id.startsWith('edit-t')) this.syncOptionDraft();
     }, { passive: true });
   }
 
@@ -588,8 +609,32 @@ export class DashboardApp {
       case 'save-txn':
         await this.saveTxn();
         break;
+      case 'edit-txn':
+        this.beginOptionEdit(target.dataset.id || '');
+        break;
+      case 'cancel-txn-edit':
+        state.editingTxnId = null;
+        state.optionDraft = null;
+        this.renderMainOnly();
+        break;
+      case 'save-txn-edit':
+        await this.saveOptionEdit();
+        break;
+      case 'toggle-option-import':
+        state.optionImportOpen = !state.optionImportOpen;
+        this.renderMainOnly();
+        break;
+      case 'choose-option-csv':
+        document.getElementById('option-csv-file')?.click();
+        break;
+      case 'preview-option-csv':
+        this.previewOptionCsv();
+        break;
+      case 'save-option-csv':
+        await this.saveOptionCsv();
+        break;
       case 'delete-txn':
-        if (confirm('delete this transaction?')) await deleteTransaction(target.dataset.id || '');
+        await this.deleteTxn(target.dataset.id || '');
         break;
       case 'save-task':
         await this.saveWorkTask();
@@ -943,7 +988,7 @@ export class DashboardApp {
         rerenderEntries();
       }, error => this.showDataError('Atlas entries', error)),
       subscribeList('txns', txns => {
-        state.txns = txns.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        state.txns = txns.sort(compareTxnsByTradeDateDesc);
         saveCachedList('txns', state.txns);
         rerenderFinance();
       }, error => this.showDataError('Finance', error)),
@@ -1019,7 +1064,7 @@ export class DashboardApp {
 
   private hydrateCachedData(): void {
     state.entries = loadCachedList('entries').sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    state.txns = loadCachedList('txns').sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    state.txns = loadCachedList('txns').sort(compareTxnsByTradeDateDesc);
     state.tasks = loadCachedList('tasks');
     state.games = loadCachedList('games');
     state.qotdDays = loadCachedList('qotd').sort((a, b) => b.date.localeCompare(a.date));
@@ -1437,22 +1482,221 @@ export class DashboardApp {
     printWindow.document.close();
   }
 
+  private beginOptionEdit(id: string): void {
+    const txn = state.txns.find(item => item.id === id);
+    if (!txn || financeKindOf(txn) !== 'option') return;
+    state.editingTxnId = id;
+    state.optionDraft = draftFromOption(txn);
+    this.renderMainOnly();
+  }
+
+  private syncOptionDraft(): void {
+    if (!state.optionDraft) return;
+    const tradeDate = document.querySelector<HTMLInputElement>('#edit-tdate');
+    const symbol = document.querySelector<HTMLInputElement>('#edit-tsymbol');
+    const optionType = document.querySelector<HTMLSelectElement>('#edit-toption');
+    const amount = document.querySelector<HTMLInputElement>('#edit-tamt');
+    const note = document.querySelector<HTMLInputElement>('#edit-tnote');
+    const pending = document.querySelector<HTMLInputElement>('#edit-tpending');
+    if (!tradeDate || !symbol || !optionType || !amount || !note || !pending) return;
+    state.optionDraft = {
+      tradeDate: tradeDate.value,
+      symbol: symbol.value,
+      optionType: optionType.value === 'put' ? 'put' : 'covered_call',
+      amount: amount.value,
+      note: note.value,
+      pending: pending.checked
+    };
+  }
+
+  private async saveOptionTxn(): Promise<void> {
+    if (!state.currentUser) return;
+    const parsed = readOptionDraft({
+      tradeDate: optionalFormValue('#m-tdate'),
+      pickedDate: optionalFormValue('#m-tdate-pick'),
+      symbol: optionalFormValue('#m-tsymbol'),
+      optionType: optionalFormValue('#m-toption'),
+      amount: optionalFormValue('#m-tamt'),
+      note: optionalFormValue('#m-tnote'),
+      pending: document.querySelector<HTMLInputElement>('#m-tpending')?.checked ?? false
+    });
+    if ('error' in parsed) return this.toast.show(parsed.error, 'err');
+    const button = document.querySelector<HTMLButtonElement>('#m-tsave');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'saving...';
+    }
+    try {
+      const transaction: Transaction = {
+        id: `t_${Date.now()}`,
+        type: 'in',
+        kind: 'option',
+        name: optionEntryName(parsed.symbol, parsed.optionType),
+        amount: parsed.amount,
+        note: parsed.note,
+        symbol: parsed.symbol,
+        optionType: parsed.optionType,
+        tradeDate: parsed.tradeDate,
+        date: new Date().toISOString(),
+        by: state.currentUser.role
+      };
+      if (parsed.pending) transaction.pending = true;
+      await saveTransaction(transaction);
+      closeModal('modal-txn');
+      this.toast.show('saved ✓', 'ok');
+    } catch (error) {
+      console.error('finance save failed', error);
+      this.toast.show(`finance did not save: ${error instanceof Error ? error.message : 'check Firebase rules'}`, 'err');
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'save';
+      }
+    }
+  }
+
+  private async saveOptionEdit(): Promise<void> {
+    const existing = state.txns.find(txn => txn.id === state.editingTxnId);
+    if (!existing || !state.currentUser) return this.toast.show('options entry not found', 'err');
+    const parsed = readOptionDraft({
+      tradeDate: optionalFormValue('#edit-tdate'),
+      pickedDate: optionalFormValue('#edit-tdate-pick'),
+      symbol: optionalFormValue('#edit-tsymbol'),
+      optionType: optionalFormValue('#edit-toption'),
+      amount: optionalFormValue('#edit-tamt'),
+      note: optionalFormValue('#edit-tnote'),
+      pending: document.querySelector<HTMLInputElement>('#edit-tpending')?.checked ?? false
+    });
+    if ('error' in parsed) return this.toast.show(parsed.error, 'err');
+    const button = document.querySelector<HTMLButtonElement>('[data-action="save-txn-edit"]');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'saving...';
+    }
+    try {
+      const transaction: Transaction = {
+        ...existing,
+        type: 'in',
+        kind: 'option',
+        name: optionEntryName(parsed.symbol, parsed.optionType),
+        symbol: parsed.symbol,
+        optionType: parsed.optionType,
+        amount: parsed.amount,
+        note: parsed.note,
+        tradeDate: parsed.tradeDate,
+        date: existing.date,
+        by: existing.by
+      };
+      if (parsed.pending) transaction.pending = true;
+      else delete transaction.pending;
+      await saveTransaction(transaction);
+      state.editingTxnId = null;
+      state.optionDraft = null;
+      this.toast.show('updated ✓', 'ok');
+      this.renderMainOnly();
+    } catch (error) {
+      console.error('finance update failed', error);
+      this.toast.show(`finance did not update: ${error instanceof Error ? error.message : 'check Firebase rules'}`, 'err');
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'save';
+      }
+    }
+  }
+
+  private previewOptionCsv(): void {
+    const live = document.querySelector<HTMLTextAreaElement>('#option-csv-text');
+    if (live) state.optionImportText = live.value;
+    state.optionImportOpen = true;
+    state.optionImportPreview = parseOptionCsv(state.optionImportText);
+    this.renderMainOnly();
+  }
+
+  private async loadOptionCsvFile(files: FileList | null): Promise<void> {
+    const input = document.getElementById('option-csv-file');
+    const file = files?.[0];
+    if (input instanceof HTMLInputElement) input.value = '';
+    if (!file) return;
+    try {
+      state.optionImportOpen = true;
+      state.optionImportText = await file.text();
+      state.optionImportPreview = parseOptionCsv(state.optionImportText);
+      this.renderMainOnly();
+    } catch (error) {
+      console.error('options csv read failed', error);
+      this.toast.show('could not read that csv', 'err');
+    }
+  }
+
+  private async saveOptionCsv(): Promise<void> {
+    if (!state.currentUser) return;
+    const live = document.querySelector<HTMLTextAreaElement>('#option-csv-text');
+    if (live && live.value !== state.optionImportText) {
+      state.optionImportText = live.value;
+      state.optionImportPreview = null;
+    }
+    const preview = state.optionImportPreview;
+    if (!preview || preview.errors.length || !preview.rows.length) {
+      this.toast.show('preview a valid csv before saving', 'err');
+      this.renderMainOnly();
+      return;
+    }
+    const button = document.querySelector<HTMLButtonElement>('#option-csv-save');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'saving...';
+    }
+    try {
+      const transactions = optionTransactionsFromCsv(preview.rows, state.currentUser.role);
+      await saveTransactions(transactions);
+      state.optionImportText = '';
+      state.optionImportPreview = null;
+      this.renderMainOnly();
+      this.toast.show(`saved ${transactions.length} options ✓`, 'ok');
+    } catch (error) {
+      console.error('options csv save failed', error);
+      this.toast.show(`options did not save: ${error instanceof Error ? error.message : 'check Firebase rules'}`, 'err');
+      if (button) {
+        button.disabled = false;
+        button.textContent = `save ${preview.rows.length} rows`;
+      }
+    }
+  }
+
+  private async deleteTxn(id: string): Promise<void> {
+    if (!id) return;
+    const txn = state.txns.find(item => item.id === id);
+    const option = txn ? financeKindOf(txn) === 'option' : false;
+    if (!confirm(option ? 'Delete this options entry?' : 'delete this transaction?')) return;
+    if (state.editingTxnId === id) {
+      state.editingTxnId = null;
+      state.optionDraft = null;
+    }
+    try {
+      await deleteTransaction(id);
+    } catch (error) {
+      console.error('finance delete failed', error);
+      this.toast.show(`finance did not delete: ${error instanceof Error ? error.message : 'check Firebase rules'}`, 'err');
+    }
+  }
+
   private async saveTxn(): Promise<void> {
+    if (state.txnKind === 'option') {
+      await this.saveOptionTxn();
+      return;
+    }
     const amount = parseMoney(formValue(document, '#m-tamt'));
     if (!amount || amount <= 0) return this.toast.show('add an amount', 'err');
     const kind = state.txnKind;
     const symbol = optionalFormValue('#m-tsymbol').toUpperCase();
     const store = optionalFormValue('#m-tstore') as Transaction['store'];
     const optionType = optionalFormValue('#m-toption') as Transaction['optionType'];
-    const fallbackName = kind === 'option'
-      ? `${symbol || 'OPTION'} ${optionType === 'put' ? 'put' : 'covered call'}`
-      : kind === 'subway_cash'
-        ? `${storeLabel(store)} cash collection`
-        : kind === 'subway_expense'
-          ? `${storeLabel(store)} expense`
-          : 'Spending';
+    const fallbackName = kind === 'subway_cash'
+      ? `${storeLabel(store)} cash collection`
+      : kind === 'subway_expense'
+        ? `${storeLabel(store)} expense`
+        : 'Spending';
     const name = optionalFormValue('#m-tname') || fallbackName;
-    if (kind === 'option' && !symbol) return this.toast.show('add the stock symbol', 'err');
     const button = document.querySelector<HTMLButtonElement>('#m-tsave');
     if (button) {
       button.disabled = true;

@@ -17,9 +17,15 @@ Each page module returns HTML strings for one dashboard tab:
 - `src/pages/WorkPage.ts` - to-do/doing/done work board and work media.
 - `src/pages/AtlasPage.ts` - story sections, search/filter, entries, media, and PDF export source list.
 - `src/pages/GamesPage.ts` - game library, game detail modal, clips, covers, and media.
+- `src/pages/UsPage.ts` - shared daily question with reveal-after-both-answer and a couple scoreboard.
+- `src/pages/TrainPage.ts` - weekly push/pull/legs/rest workout plan and set logging.
+- `src/pages/WhoopPage.ts` - WHOOP sleep/recovery/strain/HRV history and latest sleep stages.
 - `src/pages/DocumentsPage.ts` - Google Drive document locker.
+- `src/pages/FunPage.ts` - photo/video "fun vault" saved to Firebase Storage.
 - `src/pages/SettingsPage.ts` - owner/her access settings.
 - `src/pages/AuthPage.ts` - Firebase email/password sign-in.
+
+See `src/pages/index.ts` / `ROUTES` in `src/pages/loadPage.ts` for the current, authoritative tab list.
 
 ## Data and APIs
 

@@ -114,13 +114,22 @@
 }
 @media (max-width:900px){
   #app-screen.active{grid-template-columns:1fr;width:100%;margin:0}
-  .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;width:100%;flex-direction:row;padding:0.55rem 0.65rem calc(0.55rem + env(safe-area-inset-bottom));border-right:none;border-top:1px solid rgba(255,255,255,0.12);z-index:60;box-shadow:0 -18px 46px rgba(0,0,0,0.3)}
+  .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;width:100%;flex-direction:row;padding:0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));border-right:none;border-top:1px solid rgba(255,255,255,0.12);z-index:60;box-shadow:0 -18px 46px rgba(0,0,0,0.3)}
   .sb-logo,.sb-bottom{display:none}
   .sb-nav{flex-direction:row;justify-content:space-around;width:100%;gap:0;flex:1}
-  .sb-item{width:48px;height:48px;border-radius:16px}
+  .sb-item{width:auto;min-width:0;height:auto;min-height:52px;border-radius:12px;flex-direction:column;gap:2px;padding:5px 2px 4px}
+  .sb-item svg{width:20px;height:20px}
   .sb-item.active::before{display:none}
-  .sb-tooltip{display:none}
-  .main{padding:1rem 14px 6rem}
+  /* Bottom-bar tabs were icon-only with no visible label (only a hover
+     tooltip, useless on touch). Turn the existing tooltip text into a
+     small static caption under each icon instead of hiding it. */
+  .sb-item .sb-tooltip{
+    position:static;opacity:1;visibility:visible;pointer-events:none;transform:none;
+    background:none;border:none;padding:0;color:inherit;
+    font-size:0.56rem;font-weight:600;line-height:1.1;
+    max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .main{padding:1rem 14px 6.5rem}
   .page-title{font-size:1.5rem}
   .page-header{align-items:stretch;margin-bottom:1rem}
   .page-header>div,.page-header .btn-accent,.page-actions{width:100%}
@@ -160,9 +169,10 @@
 }
 
 @media (max-width:420px){
-  .main{padding:0.85rem 14px 6.25rem}
-  .sb-item{width:42px;height:42px}
-  .sb-item svg{width:21px;height:21px}
+  .main{padding:0.85rem 14px 6.75rem}
+  .sb-item{min-height:48px;padding:4px 1px 3px}
+  .sb-item svg{width:18px;height:18px}
+  .sb-item .sb-tooltip{font-size:0.5rem}
   .hero-greet{font-size:1.45rem}
   .hero-sub{font-size:0.9rem}
   .kpi{padding:1rem}
@@ -177,7 +187,7 @@
 .sb-item:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
 .sb-item:focus-visible .sb-tooltip{opacity:1}
 @media(max-width:900px){
-  .sb-divider{width:1px;height:28px;margin:0 3px}
+  .sb-divider{width:1px;height:34px;margin:0 3px}
   .sb-nav .sb-item{flex:1 1 0;min-width:0}
 }
 @media(min-width:901px){

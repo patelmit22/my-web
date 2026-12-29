@@ -82,7 +82,7 @@
   .chips{display:grid;grid-template-columns:1fr 1fr}
   .chip{width:100%;text-align:center}
   .upload-box,.media-drop{padding:1rem}
-  .toast{left:0.75rem;right:0.75rem;bottom:calc(5.4rem + env(safe-area-inset-bottom));transform:translateY(calc(100% + 1.5rem));text-align:center}
+  .toast{left:0.75rem;right:0.75rem;bottom:calc(6rem + env(safe-area-inset-bottom));transform:translateY(calc(100% + 1.5rem));text-align:center}
   .toast.show{transform:translateY(0)}
 }
 
@@ -125,4 +125,4 @@
 @media(max-width:640px){.rose-panel{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;bottom:0;right:0;border-radius:0}.rose-panel-header{padding-top:calc(12px + env(safe-area-inset-top))}.rose-input-row{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.rose-input-row textarea{font-size:16px}.weekly-tile{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.rose-fab,.rose-loading,.rose-greeting-toast{animation:none}.rose-panel{transition:none}}
 /* Keep the floating control clear of the mobile navigation tabs. */
-@media(max-width:900px){.rose-fab{bottom:calc(88px + env(safe-area-inset-bottom))}}
+@media(max-width:900px){.rose-fab{bottom:calc(96px + env(safe-area-inset-bottom))}}

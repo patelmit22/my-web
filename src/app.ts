@@ -2629,9 +2629,35 @@ function escapeAttr(value: string): string {
   return escapeHtml(value).replace(/`/g, '&#096;');
 }
 
+/**
+ * Entries/tasks/games can carry embedded base64 photos and clips (and
+ * funPacks carry base64 file data), sometimes several MB per record. This
+ * cache exists only so the UI has something to paint before the live
+ * Firebase listener delivers its first snapshot — it doesn't need the
+ * media itself, and JSON.stringify-ing + writing that much data into
+ * localStorage on every single snapshot (for every page, all the time)
+ * was a steady source of jank. Strip the heavy fields before caching;
+ * the live, in-memory state (and Firebase) still carries the real data.
+ */
+function stripHeavyCacheFields(item: Record<string, unknown>): Record<string, unknown> {
+  const light: Record<string, unknown> = { ...item };
+  delete light.media;
+  delete light.coverThumb;
+  if (Array.isArray(light.files)) {
+    light.files = (light.files as Array<Record<string, unknown>>).map(file => {
+      const lightFile = { ...file };
+      delete lightFile.data;
+      delete lightFile.dataChunks;
+      return lightFile;
+    });
+  }
+  return light;
+}
+
 function saveCachedList<TPath extends DataPath>(path: TPath, items: DataMap[TPath][]): void {
   try {
-    localStorage.setItem(`mitpatel_cache_${path}_v1`, JSON.stringify(items));
+    const light = items.map(item => stripHeavyCacheFields(item as unknown as Record<string, unknown>));
+    localStorage.setItem(`mitpatel_cache_${path}_v1`, JSON.stringify(light));
   } catch {
     // Cache is only a display fallback; Firebase remains the source of truth.
   }

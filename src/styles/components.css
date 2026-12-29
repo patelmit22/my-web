@@ -1,6 +1,6 @@
 /* ---------- MODAL ---------- */
 .modal-backdrop{
-  display:none;position:fixed;inset:0;z-index:200;
+  display:none;position:fixed;inset:0;z-index:1100;
   background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);
   align-items:center;justify-content:center;padding:1.5rem;
   animation:fadein 0.2s ease;
@@ -51,7 +51,7 @@
 
 
 /* ---------- LIGHTBOX ---------- */
-.lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:300;align-items:center;justify-content:center}
+.lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:1150;align-items:center;justify-content:center}
 .lb.open{display:flex}
 .lb-img{max-width:95vw;max-height:95vh;object-fit:contain}
 .lb-x{position:absolute;top:1rem;right:1.2rem;background:none;border:none;color:#fff;font-size:2rem;cursor:pointer}

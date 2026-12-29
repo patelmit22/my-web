@@ -68,12 +68,11 @@ function panel(summary: WhoopSummary, tab: WhoopTab): string {
   ]);
   if (tab === 'strain') return chartGrid(days, [['strain', 'Strain']]);
   return `${chartGrid(days, [
-    ['sleep', 'Sleep'],
+    ['sleep', 'Sleep performance'],
     ['recovery', 'Recovery'],
     ['strain', 'Strain'],
     ['hrv', 'Heart rate variability'],
-    ['rhr', 'Resting HR'],
-    ['sleep', 'Sleep performance']
+    ['rhr', 'Resting HR']
   ])}
     ${latestSleep(summary)}`;
 }

@@ -617,7 +617,7 @@ export class DashboardApp {
         await this.saveFunToCloudFiles();
         break;
       case 'delete-fun-pack':
-        await this.deleteFunPack(target.dataset.id || '');
+        if (confirm('delete this pack? this cannot be undone.')) await this.deleteFunPack(target.dataset.id || '');
         break;
       case 'open-fun-pack':
         await this.openFunPack(target.dataset.id || '');
@@ -1036,10 +1036,6 @@ export class DashboardApp {
   }
 
   private subscribeToData(): void {
-    this.unsubs.push(subscribeWeekly(w => {
-      state.weeklyActivity = w;
-      if (state.activePage === 'home') this.renderMainOnly();
-    }));
     this.disposeDataSubscriptions();
     const rerenderSettings = debounce(() => {
       if (state.activePage === 'settings') this.renderMainOnly();
@@ -1055,6 +1051,10 @@ export class DashboardApp {
     const rerenderFun = debounce(() => this.renderActiveDataPage('fun'));
     const rerenderTrain = debounce(() => this.renderActiveDataPage('train'));
     this.unsubs.push(
+      subscribeWeekly(w => {
+        state.weeklyActivity = w;
+        if (state.activePage === 'home') this.renderMainOnly();
+      }),
       subscribeHerConfig(config => {
         state.herConfig = config;
         rerenderSettings();

@@ -27,6 +27,11 @@ export function whoopReasonCode(view: WhoopView): string | null {
   const detail = view.summary && !view.summary.connected ? view.summary.detail : null;
   const fallback = view.summary && !view.summary.connected ? view.summary.reason : null;
   const code = detail || (view.notice === 'error' ? view.reason : null) || fallback;
+  // "not_linked" is the normal, expected state before WHOOP is ever connected —
+  // the surrounding copy already says "Connect WHOOP", so showing the raw
+  // code alongside it just reads like a leaked debug value. Only surface a
+  // code for genuinely unexpected reasons.
+  if (code === 'not_linked') return null;
   return code && /^[a-z0-9_]{1,40}$/.test(code) ? code : null;
 }
 

@@ -164,9 +164,6 @@ function quickAction(state: AppState): { label: string; prompt: string } {
       const exercises = (state.workoutProgram || DEFAULT_WORKOUT_PROGRAM)[day].exercises.map(e => e.name).join(', ');
       return { label: "✨ how's my form", prompt: `today is a ${day} day, exercises: ${exercises || 'rest'}. what's the most common form mistake to watch out for?` };
     }
-    case 'queue': return { label: "✨ pick tonight's watch", prompt: "here's our queue: no items available in this dashboard. we've got ~2 hours tonight. help us pick one and say why in one sentence." };
-    case 'roblox': return { label: '✨ pick us a game for tonight', prompt: `our roblox shelf isn't available in this dashboard. it's ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. suggest ONE game for us and say why.` };
-    case 'canvas': return { label: '✨ draw something for me', prompt: 'suggest one warm, silly, or thoughtful drawing idea i could do on the canvas in under 2 minutes.' };
     default: return { label: '✨ ask me anything', prompt: '' };
   }
 }

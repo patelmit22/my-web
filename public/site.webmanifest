@@ -1,0 +1,11 @@
+{
+  "name": "mitpatel.family",
+  "short_name": "mitpatel",
+  "icons": [
+    { "src": "/rose-logo.png", "sizes": "380x380", "type": "image/png" }
+  ],
+  "theme_color": "#0c0e1a",
+  "background_color": "#06070d",
+  "display": "standalone",
+  "start_url": "/"
+}

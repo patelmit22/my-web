@@ -14,6 +14,9 @@ export function renderSettingsPage(state: AppState): string {
         <div class="settings-card-title">you (owner)</div>
         <div id="owner-email" class="settings-muted settings-email">${esc(state.currentUser?.email || '')}</div>
       </div>
+      <div class="settings-signout">
+        <button type="button" class="btn-ghost settings-signout-btn" data-action="signout">Sign out</button>
+      </div>
       ${isOwner ? `<div class="settings-card">
         <div class="settings-card-title">her access</div>
         <div class="settings-muted settings-help">create her as a Firebase Authentication user with email/password, then add the same email here so the app labels her entries as Her.</div>

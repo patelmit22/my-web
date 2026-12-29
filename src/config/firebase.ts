@@ -1,3 +1,9 @@
+// NOTE: apiKey below is a public Firebase *web* config key (flagged by GitHub
+// secret scanning, but this is expected — Firebase web keys are meant to be
+// public; they only identify the project to the client SDK). Real access
+// control lives in Firebase Auth (see src/api/authApi.ts) and the Realtime
+// Database security rules configured in the Firebase console (not in this
+// repo) — that's what actually needs to be locked down, not this key.
 export const firebaseConfig = {
   apiKey: 'AIzaSyAQ9wofxNenjO3Wv7qXlujTt2rF3zva6Dc',
   authDomain: 'our-atlas-6f5f7.firebaseapp.com',

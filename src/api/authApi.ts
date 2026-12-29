@@ -12,6 +12,22 @@ export async function signIn(email: string, password: string): Promise<void> {
   await auth.signInWithEmailAndPassword(email, password);
 }
 
+export const passwordResetSentMessage = 'If an account exists for that email, a reset link is on its way.';
+
+export async function sendPasswordResetEmail(email: string): Promise<void> {
+  await auth.sendPasswordResetEmail(email);
+}
+
+export function passwordResetFailureMessage(error: unknown): string | null {
+  const code = authErrorCode(error);
+  if (code === 'auth/user-not-found') return null;
+  if (code === 'auth/too-many-requests') return 'Too many attempts. Wait a little and try again.';
+  if (code === 'auth/network-request-failed' || isNetworkFailure(error)) {
+    return 'Could not reach the server. Check your connection and try again.';
+  }
+  return 'Could not send a reset email. Try again in a moment.';
+}
+
 export async function signOut(): Promise<void> {
   await auth.signOut();
 }
@@ -34,8 +50,17 @@ export async function resolveCurrentUser(email: string): Promise<CurrentUser> {
   return { email: normalized, role: 'her', display: 'Her' };
 }
 
+function authErrorCode(error: unknown): string {
+  return typeof error === 'object' && error && 'code' in error ? String((error as { code: string }).code) : '';
+}
+
+function isNetworkFailure(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('network') || message.includes('failed to fetch') || message.includes('offline') || message.includes('load failed');
+}
+
 export function cleanAuthError(error: unknown): string {
-  const code = typeof error === 'object' && error && 'code' in error ? String((error as { code: string }).code) : '';
+  const code = authErrorCode(error);
   if (code === 'auth/user-not-found') return 'no Firebase user exists for this email';
   if (code === 'auth/wrong-password' || code === 'auth/invalid-login-credentials') return 'email or password is wrong';
   if (code === 'auth/too-many-requests') return 'too many tries — wait a little and try again';

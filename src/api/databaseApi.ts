@@ -43,7 +43,15 @@ export function deleteEntry(id: number | string): Promise<void> {
 }
 
 export function saveTransaction(transaction: Transaction): Promise<void> {
-  return db.ref(`txns/${transaction.id}`).set(transaction);
+  return db.ref(`txns/${transaction.id}`).set(omitUndefined(transaction));
+}
+
+export function saveTransactions(transactions: Transaction[]): Promise<void> {
+  const updates: Record<string, unknown> = {};
+  transactions.forEach(transaction => {
+    updates[`txns/${transaction.id}`] = omitUndefined(transaction);
+  });
+  return db.ref().update(updates);
 }
 
 export function deleteTransaction(id: string): Promise<void> {

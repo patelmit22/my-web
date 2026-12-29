@@ -3,7 +3,9 @@ export function fmtDate(date: string): string {
 }
 
 export function currency(value: number): string {
-  return `$${value.toFixed(2)}`;
+  const amount = Number(value);
+  const safe = Number.isFinite(amount) ? amount : 0;
+  return `${safe < 0 ? '-' : ''}$${Math.abs(safe).toFixed(2)}`;
 }
 
 export function greetingTime(): { label: string; timestamp: string } {

@@ -59,6 +59,9 @@ export interface Transaction {
   symbol?: string;
   optionType?: 'covered_call' | 'put';
   store?: SubwayStore;
+  /** Calendar day the option traded, YYYY-MM-DD. Missing on older rows, which use `date`. */
+  tradeDate?: string;
+  pending?: boolean;
   date: string;
   by: UserRole;
 }
@@ -192,7 +195,7 @@ export interface WorkoutSession {
   logs: Record<string, WorkoutSetLog[]>;
 }
 
-export type PageId = 'home' | 'finance' | 'work' | 'atlas' | 'games' | 'us' | 'train' | 'documents' | 'fun' | 'settings';
+export type PageId = 'home' | 'finance' | 'work' | 'atlas' | 'games' | 'us' | 'train' | 'whoop' | 'documents' | 'fun' | 'settings';
 
 export interface RoseMessage { role: 'user' | 'assistant'; content: string; }
 export type RoseModel = 'haiku' | 'sonnet';

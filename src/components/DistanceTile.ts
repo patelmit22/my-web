@@ -12,12 +12,14 @@ export function renderDistanceTile(state: AppState): string {
   const other: PersonKey = role === 'her' ? 'me' : 'her';
   const visitLabel = visitText(state.nextVisit);
   const visitNote = state.nextVisit?.note?.trim();
+  const viewerCity = role === 'her' ? config.herCity : config.meCity;
+  const partnerCity = role === 'her' ? config.meCity : config.herCity;
 
-  return `<section class="distance-tile" aria-label="long-distance clocks">
+  return `<section class="distance-tile rise" aria-label="long-distance clocks">
     <div class="distance-head">
       <div>
         <span>long-distance line</span>
-        <strong>${role === 'her' ? 'Ahmedabad ↔ Minneapolis' : 'Minneapolis ↔ Ahmedabad'}</strong>
+        <strong>${esc(viewerCity)} ↔ ${esc(partnerCity)}</strong>
       </div>
       <button class="distance-visit-btn" data-action="edit-next-visit">
         <span data-distance-visit-label data-visit-date="${esc(state.nextVisit?.date || '')}">${esc(visitLabel || 'set our next visit →')}</span>

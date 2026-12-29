@@ -5,3 +5,6 @@ our-atlas-current-live.html
 node_modules
 dist
 .netlify
+.env
+.env.*
+!.env.example

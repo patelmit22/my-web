@@ -1,8 +1,11 @@
 import type { Handler } from '@netlify/functions';
+import { requireRoseUser } from './_rose-auth';
 import { ROSE_SYSTEM } from './_rose-personality';
 
 export const handler: Handler = async event => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'method not allowed' };
+  const denied = await requireRoseUser(event);
+  if (denied) return denied;
   if (!process.env.ANTHROPIC_API_KEY) return { statusCode: 500, body: 'rose is unavailable right now' };
   let body: { display?: string; hour?: number; weekday?: string };
   try { body = JSON.parse(event.body || '{}'); }

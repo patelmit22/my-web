@@ -1,6 +1,11 @@
+import { renderDistanceTile, mountDistanceTile } from '../components/DistanceTile';
+import { renderHomeDesk, renderQuickLinks } from '../components/HomeDesk';
+import { renderHomeWhoop } from '../components/WhoopSummary';
+import { mountIndiaTrip, renderIndiaTrip } from '../components/IndiaTrip';
 import { renderRoseGreeting } from '../components/RoseGreeting';
 import type { AppState } from '../state/appState';
 import type { FinanceKind, Transaction } from '../types/models';
+import { cashEffect } from '../utils/financeOptions';
 import { currency, greetingTime } from '../utils/format';
 import { esc } from '../utils/sanitize';
 import { localDateKey } from '../data/qotdQuestions';
@@ -14,7 +19,7 @@ export function renderHomePage(state: AppState): string {
   const display = state.currentUser?.display || 'Mit';
   const balance = state.txns
     .filter(txn => ['option', 'spending', 'general'].includes(kindOf(txn)))
-    .reduce((sum, txn) => sum + (txn.type === 'in' ? Number(txn.amount) : -Number(txn.amount) || 0), 0);
+    .reduce((sum, txn) => sum + cashEffect(txn), 0);
   const latestStory = state.entries
     .filter(entry => !entry.section || entry.section === 'stories')
     .slice().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
@@ -37,6 +42,7 @@ export function renderHomePage(state: AppState): string {
       </div>
     </header>
     ${renderRoseGreeting(state)}
+    <div class="home-hero-row">
     <section class="hero rise">
       <div class="avatar" aria-hidden="true">${esc(display.charAt(0).toUpperCase())}</div>
       <div class="hero__text">
@@ -46,6 +52,22 @@ export function renderHomePage(state: AppState): string {
         <div class="hero__meta"><span class="hero__datetime" data-bind="datetime">${esc(greeting.timestamp)}</span></div>
       </div>
     </section>
+    ${renderQuickLinks(state.currentUser?.role)}
+    </div>
+    <div class="home-top ${state.currentUser?.role === 'me' ? 'home-top--split' : ''}">
+      <div class="home-top__lead">
+        ${renderIndiaTrip()}
+        ${renderHomeDesk({
+          role: state.currentUser?.role,
+          display: state.currentUser?.display || 'Mit',
+          desk: state.homeDesk,
+          editingCountdown: state.deskEditingCountdown,
+          choosingMood: state.deskChoosingMood,
+          today: localDateKey()
+        })}
+      </div>
+      ${renderHomeWhoop({ role: state.currentUser?.role, status: state.whoopStatus, summary: state.whoop, notice: state.whoopNotice, reason: state.whoopReason }, { visitDate: visit?.date || null })}
+    </div>
     <section class="feature-row">
       <div class="glass rise feature-card feature-card--story">
         <div class="feature-card__icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
@@ -64,6 +86,7 @@ export function renderHomePage(state: AppState): string {
           <a href="#settings" class="feature-card__link feature-card__link--blue" data-bind="upcoming-link" data-action="edit-next-visit">${visit ? 'View plans →' : '+ Add one →'}</a>
         </div>
       </div>
+      ${renderDistanceTile(state)}
     </section>
     ${renderRoseWeekly(state)}
     <section class="tile-grid" aria-label="Your dashboard">
@@ -90,12 +113,18 @@ export function mountHomePage(root: ParentNode = document): () => void {
   };
   update();
   const timer = window.setInterval(update, 60000);
-  return () => window.clearInterval(timer);
+  const stopClocks = mountDistanceTile(root);
+  const stopTrip = mountIndiaTrip(root);
+  return () => {
+    window.clearInterval(timer);
+    stopClocks();
+    stopTrip();
+  };
 }
 
 function renderRoseWeekly(state: AppState): string {
   const week = state.weeklyActivity;
   if (!week?.suggestion) return '';
   const seen = Boolean(week.seenBy?.[state.currentUser?.role || 'me']);
-  return `<div class="weekly-tile"><img class="rose-logo" src="/rose.svg" alt="" width="34" height="34"><div><strong>this week's fun from Rose</strong><p>${esc(week.suggestion)}</p></div><button type="button" data-action="rose-weekly-seen" ${seen ? 'disabled' : ''}>${seen ? 'saved for me' : 'love this'}</button></div>`;
+  return `<div class="weekly-tile"><img class="rose-logo" src="/rose.svg" alt="" width="34" height="34" loading="lazy" decoding="async"><div><strong>this week's fun from Rose</strong><p>${esc(week.suggestion)}</p></div><button type="button" data-action="rose-weekly-seen" ${seen ? 'disabled' : ''}>${seen ? 'saved for me' : 'love this'}</button></div>`;
 }

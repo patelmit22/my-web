@@ -7,6 +7,7 @@ import { dayTypeFor, dateFromSessionKey, sessionKey } from '../utils/workoutSche
 import { DEFAULT_WORKOUT_PROGRAM } from '../data/workoutProgram';
 
 let container: HTMLDivElement | null = null;
+let growFrame = 0;
 let draft = '';
 let error = '';
 let generation = 0;
@@ -37,10 +38,11 @@ export function mountRoseFab(state: AppState): void {
   container.addEventListener('input', event => {
     if (!(event.target instanceof HTMLTextAreaElement)) return;
     draft = event.target.value.slice(0, 4000);
-    growInput();
     const button = container?.querySelector<HTMLButtonElement>('.rose-send');
     if (button) button.disabled = state.roseBusy || !draft.trim();
-  });
+    if (growFrame) cancelAnimationFrame(growFrame);
+    growFrame = requestAnimationFrame(() => { growFrame = 0; growInput(); });
+  }, { passive: true });
   container.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       event.stopPropagation(); state.rosePanelOpen = false; renderRoseFab(state);

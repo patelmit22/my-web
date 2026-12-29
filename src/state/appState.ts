@@ -1,4 +1,8 @@
+import type { WhoopSummary } from '../api/whoop';
+import type { HomeDeskData } from '../utils/homeDesk';
+import type { WhoopTab } from '../pages/WhoopPage';
 import type { RoseMessage, RoseModel, WeeklyActivity } from '../types/models';
+import type { OptionCsvPreview, OptionDraft } from '../utils/financeOptions';
 import type { AtlasEntry, AtlasSection, CurrentUser, DriveDoc, DriveOwner, FinanceKind, FunOwner, FunPack, Game, HerConfig, NextVisit, PageId, QotdDay, QotdScoreView, TimezoneConfig, Transaction, WorkTask, WorkoutDayType, WorkoutProgramDay, WorkoutSession } from '../types/models';
 import type { MediaPick } from '../utils/media';
 import { DEFAULT_TIMEZONE_CONFIG } from '../utils/timezones';
@@ -18,6 +22,11 @@ export interface AppState {
   txnKind: FinanceKind;
   financeView: 'personal' | 'subway';
   financeExpandedPanels: Record<string, boolean>;
+  editingTxnId: string | null;
+  optionDraft: OptionDraft | null;
+  optionImportOpen: boolean;
+  optionImportText: string;
+  optionImportPreview: OptionCsvPreview | null;
   gameFilter: 'all' | Game['status'];
   selectedMood: string;
   txnType: Transaction['type'];
@@ -56,6 +65,14 @@ export interface AppState {
   trainSelectedDate: string;
   trainExpandedLogs: Record<string, boolean>;
   trainShowOverview: boolean;
+  whoop: WhoopSummary | null;
+  whoopStatus: 'idle' | 'loading' | 'ready' | 'error';
+  whoopNotice: 'connected' | 'error' | null;
+  whoopReason: string | null;
+  whoopTab: WhoopTab;
+  homeDesk: HomeDeskData | null;
+  deskEditingCountdown: boolean;
+  deskChoosingMood: boolean;
 }
 
 export const state: AppState = {
@@ -73,6 +90,11 @@ export const state: AppState = {
   txnKind: 'option',
   financeView: 'personal',
   financeExpandedPanels: {},
+  editingTxnId: null,
+  optionDraft: null,
+  optionImportOpen: false,
+  optionImportText: '',
+  optionImportPreview: null,
   gameFilter: 'all',
   selectedMood: '',
   txnType: 'in',
@@ -110,5 +132,13 @@ export const state: AppState = {
   workoutSessions: [],
   trainSelectedDate: '',
   trainExpandedLogs: {},
-  trainShowOverview: true
+  trainShowOverview: true,
+  whoop: null,
+  whoopStatus: 'idle',
+  whoopNotice: null,
+  whoopReason: null,
+  whoopTab: 'sleep',
+  homeDesk: null,
+  deskEditingCountdown: false,
+  deskChoosingMood: false
 };

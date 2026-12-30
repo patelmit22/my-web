@@ -37,21 +37,21 @@ export function renderGameModal(state: AppState): string {
     <div class="modal game-modal"><button class="modal-close" data-action="close-modal" data-modal="modal-game">×</button>
       <div class="modal-title">add a game</div>
       <div class="modal-sub">save the game, what it means to you, links, photos, and small videos. Photos are compressed before saving.</div>
-      <div class="field"><label class="field-label">title</label><input class="field-input" id="m-gname"></div>
-      <div class="field-row"><div class="field"><label class="field-label">platform</label><select class="field-sel" id="m-gplat">${platformOptions('PS5')}</select></div><div class="field"><label class="field-label">status</label><select class="field-sel" id="m-gstatus">${statusOptions('playing')}</select></div></div>
-      <div class="field"><label class="field-label">cover image URL (optional)</label><input class="field-input" id="m-gcover" placeholder="https://..."></div>
+      <div class="field"><label class="field-label" for="m-gname">title</label><input class="field-input" id="m-gname"></div>
+      <div class="field-row"><div class="field"><label class="field-label" for="m-gplat">platform</label><select class="field-sel" id="m-gplat">${platformOptions('PS5')}</select></div><div class="field"><label class="field-label" for="m-gstatus">status</label><select class="field-sel" id="m-gstatus">${statusOptions('playing')}</select></div></div>
+      <div class="field"><label class="field-label" for="m-gcover">cover image URL (optional)</label><input class="field-input" id="m-gcover" placeholder="https://..."></div>
       <div class="field">
-        <label class="field-label">or upload cover / icon</label>
+        <label class="field-label" for="m-gcover-file">or upload cover / icon</label>
         <button class="media-drop" data-action="choose-game-cover">upload game picture</button>
         <input type="file" id="m-gcover-file" accept="image/*" hidden>
         <div class="media-help">uploaded cover is compressed automatically.</div>
         <div class="mprev" id="m-gcover-prev">${renderGameCoverPreview(state)}</div>
       </div>
-      <div class="field"><label class="field-label">game / PS store / trailer URL (optional)</label><input class="field-input" id="m-gurl" placeholder="https://..."></div>
-      <div class="field"><label class="field-label">PS5 clip URLs <span class="label-note">(one per line, no storage used)</span></label><textarea class="field-ta clip-url-ta" id="m-gclips" placeholder="paste PS App clip links here..."></textarea></div>
-      <div class="field"><label class="field-label">game story / notes</label><textarea class="field-ta game-story-ta" id="m-gstory" placeholder="write what happened, why you liked it, where you are in the story, trophies, memories..."></textarea></div>
+      <div class="field"><label class="field-label" for="m-gurl">game / PS store / trailer URL (optional)</label><input class="field-input" id="m-gurl" placeholder="https://..."></div>
+      <div class="field"><label class="field-label" for="m-gclips">PS5 clip URLs <span class="label-note">(one per line, no storage used)</span></label><textarea class="field-ta clip-url-ta" id="m-gclips" placeholder="paste PS App clip links here..."></textarea></div>
+      <div class="field"><label class="field-label" for="m-gstory">game story / notes</label><textarea class="field-ta game-story-ta" id="m-gstory" placeholder="write what happened, why you liked it, where you are in the story, trophies, memories..."></textarea></div>
       <div class="field">
-        <label class="field-label">photos & short videos</label>
+        <label class="field-label" for="m-gfiles">photos & short videos</label>
         <button class="media-drop" data-action="choose-game-media">add photos or videos</button>
         <input type="file" id="m-gfiles" accept="image/*,video/*" multiple hidden>
         <div class="media-help">images compress automatically. videos are protected with an 8 MB limit so Firebase does not fill up.</div>
@@ -85,23 +85,23 @@ export function renderGameDetailModal(state: AppState): string {
       ${state.gameDetailEditing ? `<div class="game-detail-edit">
         <div class="game-edit-heading"><div><strong>Edit game</strong><span>Change the status, story, links, cover, or media.</span></div></div>
         <div class="field-row">
-          <div class="field"><label class="field-label">change platform</label><select class="field-sel" id="m-gd-plat">${platformOptions(game.platform || 'PS5')}</select></div>
-          <div class="field"><label class="field-label">change status</label><select class="field-sel" id="m-gd-status">${statusOptions(game.status)}</select></div>
+          <div class="field"><label class="field-label" for="m-gd-plat">change platform</label><select class="field-sel" id="m-gd-plat">${platformOptions(game.platform || 'PS5')}</select></div>
+          <div class="field"><label class="field-label" for="m-gd-status">change status</label><select class="field-sel" id="m-gd-status">${statusOptions(game.status)}</select></div>
         </div>
         <div class="field"><label class="field-label check-label"><input type="checkbox" id="m-gd-now" ${game.now ? 'checked' : ''}> currently playing this game</label></div>
-        <div class="field"><label class="field-label">update game URL</label><input class="field-input" id="m-gd-url" value="${esc(game.url || '')}" placeholder="https://..."></div>
-        <div class="field"><label class="field-label">cover image URL</label><input class="field-input" id="m-gd-cover" value="${esc(game.cover || '')}" placeholder="https://..."></div>
+        <div class="field"><label class="field-label" for="m-gd-url">update game URL</label><input class="field-input" id="m-gd-url" value="${esc(game.url || '')}" placeholder="https://..."></div>
+        <div class="field"><label class="field-label" for="m-gd-cover">cover image URL</label><input class="field-input" id="m-gd-cover" value="${esc(game.cover || '')}" placeholder="https://..."></div>
         <div class="field">
-          <label class="field-label">replace cover / icon with upload</label>
+          <label class="field-label" for="m-gd-cover-file">replace cover / icon with upload</label>
           <button class="media-drop" data-action="choose-game-detail-cover">upload game picture</button>
           <input type="file" id="m-gd-cover-file" accept="image/*" hidden>
           <div class="media-help">uploaded cover is compressed automatically.</div>
           <div class="mprev" id="m-gd-cover-prev">${renderGameCoverPreview(state)}</div>
         </div>
-        <div class="field"><label class="field-label">PS5 clip URLs <span class="label-note">(one per line, no storage used)</span></label><textarea class="field-ta clip-url-ta" id="m-gd-clips">${esc((game.clips || []).join('\n'))}</textarea></div>
-        <div class="field"><label class="field-label">add or edit story</label><textarea class="field-ta game-story-ta" id="m-gd-story">${esc(game.story || '')}</textarea></div>
+        <div class="field"><label class="field-label" for="m-gd-clips">PS5 clip URLs <span class="label-note">(one per line, no storage used)</span></label><textarea class="field-ta clip-url-ta" id="m-gd-clips">${esc((game.clips || []).join('\n'))}</textarea></div>
+        <div class="field"><label class="field-label" for="m-gd-story">add or edit story</label><textarea class="field-ta game-story-ta" id="m-gd-story">${esc(game.story || '')}</textarea></div>
         <div class="field">
-          <label class="field-label">add more photos or short videos</label>
+          <label class="field-label" for="m-gd-files">add more photos or short videos</label>
           <button class="media-drop" data-action="choose-game-detail-media">add media to this game</button>
           <input type="file" id="m-gd-files" accept="image/*,video/*" multiple hidden>
           <div class="media-help">new images compress automatically. videos must stay under 8 MB.</div>

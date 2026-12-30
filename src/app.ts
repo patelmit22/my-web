@@ -41,7 +41,7 @@ import { renderMobileChrome, renderSidebar } from './components/Sidebar';
 import { ensureRoute, prefetchRoute, renderRoute, ROUTES } from './pages/loadPage';
 import { onIdle } from './utils/idle';
 import { Lightbox } from './components/Lightbox';
-import { openModal, closeModal } from './components/Modal';
+import { closeModal, openModal, trapModalTab } from './components/Modal';
 import { renderModalShell } from './components/ModalShell';
 import { Toast } from './components/Toast';
 import { connectDrive, deleteDriveDoc, driveCacheAge, isDriveConnected, listDriveDocs, loadCachedDriveDocs, uploadDriveDoc, wasDriveConnected } from './api/driveApi';
@@ -341,6 +341,7 @@ export class DashboardApp {
         this.lightbox.close();
         this.closeFunViewer();
       }
+      trapModalTab(event);
     });
 
     window.addEventListener('popstate', () => {

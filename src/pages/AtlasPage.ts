@@ -41,7 +41,7 @@ export function renderAtlasPage(state: AppState): string {
         </button>`).join('')}
       </div>
       <div class="atlas-section-title">${active.name}</div>
-      <input class="auth-input atlas-search" id="atlas-search" placeholder="search entries..." value="${esc(state.atlasSearch)}" data-action="atlas-search">
+      <input class="auth-input atlas-search" id="atlas-search" placeholder="search entries..." aria-label="Search entries" value="${esc(state.atlasSearch)}" data-action="atlas-search">
       <div class="atlas-filter">
         ${(['all', 'me', 'her'] as const).map(filter => `<button class="gtab ${state.entryFilter === filter ? 'active' : ''}" data-action="atlas-filter" data-filter="${filter}">${filter === 'all' ? 'all' : filter === 'me' ? 'mine' : 'hers'}</button>`).join('')}
       </div>
@@ -82,15 +82,15 @@ export function renderEntryModal(state: AppState): string {
   return `<div class="modal-backdrop" id="modal-entry">
     <div class="modal"><button class="modal-close" data-action="close-modal" data-modal="modal-entry">×</button>
       <div class="modal-title">new entry</div>
-      <div class="field"><label class="field-label">section</label><select class="field-sel" id="m-esection">
+      <div class="field"><label class="field-label" for="m-esection">section</label><select class="field-sel" id="m-esection">
         ${sections.map(section => `<option value="${section.key}" ${state.atlasSection === section.key ? 'selected' : ''}>${section.name}</option>`).join('')}
       </select></div>
-      <div class="field"><label class="field-label">title</label><input class="field-input" id="m-et"></div>
-      <div class="field"><label class="field-label">the story</label><textarea class="field-ta" id="m-eb" placeholder="write it out..."></textarea></div>
-      <div class="field"><label class="field-label">a thought</label><input class="field-input" id="m-eth" placeholder="one line that sums it up"></div>
-      <div class="field"><label class="field-label">mood</label><div class="chips" id="m-emood">${moods.map(mood => `<button class="chip ${state.selectedMood === mood ? 'sel' : ''}" data-action="pick-mood" data-mood="${mood}">${mood}</button>`).join('')}</div></div>
-      <div class="field"><label class="field-label">photos &amp; videos <span class="label-note">(up to 15)</span></label><div class="upload-box" data-action="choose-media">📷 🎥 tap to add</div><input type="file" id="m-efiles" accept="image/*,video/*" multiple hidden><div class="preview-row" id="m-eprev">${renderMediaPreviews(state)}</div></div>
-      <div class="field"><label class="field-label">tags <span class="label-note">(comma separated)</span></label><input class="field-input" id="m-etg"></div>
+      <div class="field"><label class="field-label" for="m-et">title</label><input class="field-input" id="m-et"></div>
+      <div class="field"><label class="field-label" for="m-eb">the story</label><textarea class="field-ta" id="m-eb" placeholder="write it out..."></textarea></div>
+      <div class="field"><label class="field-label" for="m-eth">a thought</label><input class="field-input" id="m-eth" placeholder="one line that sums it up"></div>
+      <div class="field"><span class="field-label" id="m-emood-label">mood</span><div class="chips" id="m-emood" role="group" aria-labelledby="m-emood-label">${moods.map(mood => `<button class="chip ${state.selectedMood === mood ? 'sel' : ''}" data-action="pick-mood" data-mood="${mood}">${mood}</button>`).join('')}</div></div>
+      <div class="field"><label class="field-label" for="m-efiles">photos &amp; videos <span class="label-note">(up to 15)</span></label><div class="upload-box" role="button" tabindex="0" data-action="choose-media">📷 🎥 tap to add</div><input type="file" id="m-efiles" accept="image/*,video/*" multiple hidden><div class="preview-row" id="m-eprev">${renderMediaPreviews(state)}</div></div>
+      <div class="field"><label class="field-label" for="m-etg">tags <span class="label-note">(comma separated)</span></label><input class="field-input" id="m-etg"></div>
       <button class="btn-primary" id="m-save" data-action="save-entry">save entry ✦</button>
     </div>
   </div>`;

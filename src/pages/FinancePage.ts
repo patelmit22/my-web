@@ -224,7 +224,7 @@ export function renderTxnModal(kind: FinanceKind): string {
   return `<div class="modal-backdrop" id="modal-txn">
     <div class="modal finance-modal"><button class="modal-close" data-action="close-modal" data-modal="modal-txn">×</button>
       <div class="modal-title">${modalTitle(kind)}</div>
-      <div class="field"><label class="field-label">finance section</label><div class="chips" id="m-tkind">
+      <div class="field"><span class="field-label" id="m-tkind-label">finance section</span><div class="chips" id="m-tkind" role="group" aria-labelledby="m-tkind-label">
         ${kindChip(kind, 'option', 'options')}
         ${kindChip(kind, 'spending', 'spending')}
         ${kindChip(kind, 'subway_cash', 'Subway cash')}
@@ -261,10 +261,10 @@ function renderKindFields(kind: FinanceKind, today: string): string {
   }
   if (kind === 'subway_cash' || kind === 'subway_expense') {
     return `<div class="field-row">
-      <div class="field"><label class="field-label">store</label><select class="field-sel" id="m-tstore"><option value="walmart">Walmart</option><option value="maple_grove">Maple Grove</option><option value="brooklyn_park">Brooklyn Park</option></select></div>
-      <div class="field"><label class="field-label">${kind === 'subway_cash' ? 'cash type' : 'expense for'}</label><input class="field-input" id="m-tname" placeholder="${kind === 'subway_cash' ? 'weekly cash collection' : 'supplies / repair / shortage'}"></div>
+      <div class="field"><label class="field-label" for="m-tstore">store</label><select class="field-sel" id="m-tstore"><option value="walmart">Walmart</option><option value="maple_grove">Maple Grove</option><option value="brooklyn_park">Brooklyn Park</option></select></div>
+      <div class="field"><label class="field-label" for="m-tname">${kind === 'subway_cash' ? 'cash type' : 'expense for'}</label><input class="field-input" id="m-tname" placeholder="${kind === 'subway_cash' ? 'weekly cash collection' : 'supplies / repair / shortage'}"></div>
     </div>`;
   }
-  return `<div class="field"><label class="field-label">what did you spend on?</label><input class="field-input" id="m-tname" placeholder="food, rent, gas, bills..."></div>
-    <div class="field"><label class="field-label">category</label><input class="field-input" id="m-tcat" placeholder="food, rent, gas"></div>`;
+  return `<div class="field"><label class="field-label" for="m-tname">what did you spend on?</label><input class="field-input" id="m-tname" placeholder="food, rent, gas, bills..."></div>
+    <div class="field"><label class="field-label" for="m-tcat">category</label><input class="field-input" id="m-tcat" placeholder="food, rent, gas"></div>`;
 }

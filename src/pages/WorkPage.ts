@@ -39,11 +39,11 @@ export function renderTaskModal(state: AppState): string {
     <div class="modal work-modal"><button class="modal-close" data-action="close-modal" data-modal="modal-task">×</button>
       <div class="modal-title">new work</div>
       <div class="modal-sub">write the job, add notes, and attach pictures from your device or camera.</div>
-      <div class="field"><label class="field-label">what needs doing?</label><input class="field-input" id="m-ktitle"></div>
-      <div class="field"><label class="field-label">details / notes</label><textarea class="field-ta work-note-ta" id="m-knote" placeholder="what is broken, what to check, parts needed, next step..."></textarea></div>
-      <div class="field"><label class="field-label">column</label><select class="field-sel" id="m-kcol"><option value="todo">to do</option><option value="doing">doing</option><option value="done">done</option></select></div>
+      <div class="field"><label class="field-label" for="m-ktitle">what needs doing?</label><input class="field-input" id="m-ktitle"></div>
+      <div class="field"><label class="field-label" for="m-knote">details / notes</label><textarea class="field-ta work-note-ta" id="m-knote" placeholder="what is broken, what to check, parts needed, next step..."></textarea></div>
+      <div class="field"><label class="field-label" for="m-kcol">column</label><select class="field-sel" id="m-kcol"><option value="todo">to do</option><option value="doing">doing</option><option value="done">done</option></select></div>
       <div class="field">
-        <label class="field-label">pictures</label>
+        <label class="field-label" for="m-kfiles">pictures</label>
         <button class="media-drop" data-action="choose-work-media">take or upload pictures</button>
         <input type="file" id="m-kfiles" accept="image/*" multiple hidden>
         <div class="media-help">pictures compress automatically before saving.</div>
@@ -62,14 +62,14 @@ export function renderTaskDetailModal(state: AppState): string {
   return `<div class="modal-backdrop" id="modal-task-detail">
     <div class="modal work-modal"><button class="modal-close" data-action="close-modal" data-modal="modal-task-detail">×</button>
       <div class="modal-title">edit work</div>
-      <div class="field"><label class="field-label">work title</label><input class="field-input" id="m-kd-title" value="${esc(task.title)}"></div>
-      <div class="field"><label class="field-label">status</label><select class="field-sel" id="m-kd-col">
+      <div class="field"><label class="field-label" for="m-kd-title">work title</label><input class="field-input" id="m-kd-title" value="${esc(task.title)}"></div>
+      <div class="field"><label class="field-label" for="m-kd-col">status</label><select class="field-sel" id="m-kd-col">
         ${columns.map(col => `<option value="${col.key}" ${task.col === col.key ? 'selected' : ''}>${col.name}</option>`).join('')}
       </select></div>
-      <div class="field"><label class="field-label">details / notes</label><textarea class="field-ta work-note-ta" id="m-kd-note">${esc(task.note || '')}</textarea></div>
+      <div class="field"><label class="field-label" for="m-kd-note">details / notes</label><textarea class="field-ta work-note-ta" id="m-kd-note">${esc(task.note || '')}</textarea></div>
       ${task.media?.length ? `<div class="work-detail-media">${renderTaskMedia(task.media)}</div>` : '<div class="game-detail-empty">no pictures attached yet.</div>'}
       <div class="field">
-        <label class="field-label">add more pictures</label>
+        <label class="field-label" for="m-kd-files">add more pictures</label>
         <button class="media-drop" data-action="choose-work-detail-media">take or upload pictures</button>
         <input type="file" id="m-kd-files" accept="image/*" multiple hidden>
         <div class="media-help">new pictures compress automatically before saving.</div>

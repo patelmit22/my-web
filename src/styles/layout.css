@@ -126,6 +126,22 @@
 @media (min-width:1700px){
   #app-screen.active{width:min(100%,1600px);margin-inline:auto}
 }
+
+/*
+  Tablet — roughly landscape-iPad territory, between the phone/bottom-bar
+  breakpoint below and a full desktop window. The sidebar and the overall
+  page structure stay as they are on desktop (there's still enough width
+  for the 88px rail plus content), but a couple of layouts that were only
+  ever tested at desktop widths wrap their own text very badly in here:
+  specifically, anything that puts a long one-line description next to
+  action buttons inside a half-width column. Give those their full width
+  back instead of splitting them in two.
+*/
+@media(min-width:901px) and (max-width:1200px){
+  .finance-grid{grid-template-columns:1fr}
+  .entries-grid{grid-template-columns:1fr}
+}
+
 @media (max-width:900px){
   #app-screen.active{grid-template-columns:1fr;width:100%;margin:0}
   .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;width:100%;flex-direction:row;padding:0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));border-right:none;border-top:1px solid rgba(255,255,255,0.12);z-index:60;box-shadow:0 -18px 46px rgba(0,0,0,0.3)}

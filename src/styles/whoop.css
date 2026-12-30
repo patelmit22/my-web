@@ -27,8 +27,19 @@
 .bento-spark{width:100%;height:42px;display:block}
 .bento-spark polyline{fill:none;stroke:#5eead4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .home-page .bento-tile.glass:hover{transform:none!important}
+/*
+  This "Today" column keeps a 280px+ floor (see home.css's .home-top) even
+  on a tablet-width window, which isn't enough room for the calendar tile's
+  own 2-of-6-column share to fit 7 day numbers without them crowding
+  together. Widened from max-width:800px (phone-only) to cover that tablet
+  range too, for the narrow tiles only — .bento-whoop is already full-width
+  unconditionally and its own 3-stat row reads fine at tablet width, so
+  that one isn't force-stacked here the way it is on an actual phone below.
+*/
+@media(max-width:1200px){
+  .bento-cal,.bento-quote,.bento-streak,.bento-hr,.bento-chip{grid-column:span 6}
+}
 @media(max-width:800px){
-  .bento-cal,.bento-quote,.bento-streak,.bento-hr,.bento-chip,.bento-whoop{grid-column:span 6}
   .bento-stats{grid-template-columns:1fr}
 }
 .whoop-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}

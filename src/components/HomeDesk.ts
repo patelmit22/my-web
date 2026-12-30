@@ -124,10 +124,17 @@ function countdown(desk: HomeDeskData | null, now: Date, editing: boolean): stri
   </article>`;
 }
 
-function goal(_desk: HomeDeskData | null, today: string): string {
+function goal(desk: HomeDeskData | null, today: string): string {
+  const saved = desk?.goals[today];
+  const text = saved?.text || '';
+  const done = Boolean(saved?.done);
+  const progress = done ? 100 : Math.max(0, Math.min(100, saved?.progress ?? 0));
   return `<article class="glass desk-tile desk-third">
     <p class="desk-kicker desk-kicker--mint">Daily goal</p>
-    <p class="desk-reminder">${esc(goalForDate(today))}</p>
+    <input class="desk-reminder" data-desk="goal" value="${esc(text)}" maxlength="80" placeholder="${esc(goalForDate(today))}" aria-label="Today's goal">
+    <div class="desk-bar"><span style="width:${progress}%"></span></div>
+    <input type="range" class="desk-goal-range" data-desk="goal-progress" min="0" max="100" value="${progress}" ${done ? 'disabled' : ''} aria-label="Goal progress">
+    <label class="desk-done"><input type="checkbox" data-desk="goal-done" ${done ? 'checked' : ''}> done today</label>
   </article>`;
 }
 

@@ -70,8 +70,10 @@ describe('home desk', () => {
     assert.match(html, /Grateful for:/);
     assert.match(html, /data-desk="gratitude"/);
     assert.match(html, /placeholder="a warm meal and a little quiet"/);
-    assert.match(html, new RegExp(goalForDate('2026-12-08')));
-    assert.equal(html.includes('data-desk="goal"'), false);
+    assert.match(html, new RegExp(`placeholder="${goalForDate('2026-12-08')}"`));
+    assert.match(html, /data-desk="goal"/);
+    assert.match(html, /data-desk="goal-done"/);
+    assert.match(html, /data-desk="goal-progress"/);
     assert.equal(html.includes('Add a book'), false);
     assert.equal((html.match(/data-action="desk-habit"/g) || []).length, 21);
     const saved = emptyHomeDesk();

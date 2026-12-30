@@ -16,7 +16,7 @@
 .desk-kicker--violet{color:#c4b5fd}
 .desk-kicker--amber{color:#fcd34d}
 .desk-habit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
-.desk-rename,.desk-line,.desk-serif,.desk-edit input,.desk-tile label input{
+.desk-rename,.desk-line,.desk-serif,.desk-reminder,.desk-edit input,.desk-tile label input{
   width:100%;border:0;background:transparent;color:#f4fbf9;font:inherit;font-size:13px;padding:2px 0;
 }
 .desk-rename{max-width:92px;font-weight:600}
@@ -57,8 +57,11 @@ button.desk-dot{cursor:pointer}
 .desk-edit input,.desk-tile label input{border-bottom:1px solid rgba(255,255,255,0.12)}
 .desk-edit button,.desk-edit-btn{justify-self:start;border:0;background:transparent;color:#fcd34d;font-weight:700;cursor:pointer;padding:0}
 .desk-bar{height:6px;border-radius:999px;background:rgba(94,234,212,0.15);margin:8px 0;overflow:hidden}
-.desk-bar span{display:block;height:100%;background:#5eead4;box-shadow:0 0 10px rgba(94,234,212,0.6)}
-.desk-done{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(242,238,251,0.75)}
+.desk-bar span{display:block;height:100%;background:#5eead4;box-shadow:0 0 10px rgba(94,234,212,0.6);transition:width .25s ease}
+.desk-goal-range{width:100%;height:14px;margin:-4px 0 6px;accent-color:#5eead4;cursor:pointer}
+.desk-goal-range:disabled{opacity:0.4;cursor:default}
+.desk-done{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(242,238,251,0.75);margin-top:2px}
+.desk-done input{width:auto;flex:0 0 auto;accent-color:#5eead4;cursor:pointer}
 .desk-tile label{display:grid;gap:2px;margin-top:6px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(242,238,251,0.55)}
 .desk-recipe{margin:0;font-size:14px;line-height:1.4}
 .home-page .desk-tile.glass:hover{transform:none!important}

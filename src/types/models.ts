@@ -29,7 +29,16 @@ export interface NextVisit {
 
 export interface AtlasMedia {
   type: 'image' | 'video';
-  data: string;
+  /**
+   * Older records keep the photo or clip itself here as base64 text. New
+   * uploads go to Firebase Storage and leave this empty, so the database
+   * stays small and every screen stops downloading every photo.
+   */
+  data?: string;
+  /** Firebase Storage download URL for media saved since Dec 2026. */
+  url?: string;
+  /** Firebase Storage path, kept so the file can be deleted later. */
+  storagePath?: string;
   name?: string;
 }
 

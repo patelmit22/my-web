@@ -1,6 +1,7 @@
 import type { AppState } from '../state/appState';
 import type { AtlasMedia, WorkColumn } from '../types/models';
 import { fmtDate } from '../utils/format';
+import { mediaSrc } from '../utils/mediaSrc';
 import { esc } from '../utils/sanitize';
 
 const columns: Array<{ key: WorkColumn; name: string }> = [
@@ -89,5 +90,5 @@ export function renderWorkMediaPreviews(state: AppState): string {
 }
 
 function renderTaskMedia(media: AtlasMedia[]): string {
-  return media.filter(item => item.type === 'image').map(item => `<img src="${item.data}" alt="${esc(item.name || 'work photo')}" loading="lazy" decoding="async">`).join('');
+  return media.filter(item => item.type === 'image').map(item => `<img src="${esc(mediaSrc(item))}" alt="${esc(item.name || 'work photo')}" loading="lazy" decoding="async">`).join('');
 }

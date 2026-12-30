@@ -13,13 +13,47 @@ export async function uploadFunMedia(
   onProgress?: (percent: number) => void
 ): Promise<UploadedMedia> {
   const storagePath = `fun-vault/${owner}/${packId}/${index + 1}-${safeStorageName(file.name)}`;
+  await putFile(storagePath, file, { originalName: file.name, owner }, onProgress);
+  return { storagePath };
+}
+
+export interface StoredMedia {
+  storagePath: string;
+  url: string;
+}
+
+/**
+ * Upload a photo or clip for an Atlas entry, Work task or Game to Firebase
+ * Storage and return where it lives. The database record then keeps only
+ * this short URL instead of the whole file as base64 text.
+ */
+export async function uploadRecordMedia(
+  file: File,
+  folder: 'entries' | 'tasks' | 'games',
+  recordId: string,
+  index: number,
+  onProgress?: (percent: number) => void
+): Promise<StoredMedia> {
+  const stamp = Date.now().toString(36);
+  const storagePath = `media/${folder}/${safeStorageName(recordId)}/${stamp}-${index + 1}-${safeStorageName(file.name)}`;
+  await putFile(storagePath, file, { originalName: file.name, folder }, onProgress);
+  const url = await storage.ref(storagePath).getDownloadURL();
+  return { storagePath, url };
+}
+
+function putFile(
+  storagePath: string,
+  file: File,
+  customMetadata: Record<string, string>,
+  onProgress?: (percent: number) => void
+): Promise<void> {
   const ref = storage.ref(storagePath);
   const task = ref.put(file, {
     contentType: file.type || 'application/octet-stream',
-    customMetadata: { originalName: file.name, owner }
+    customMetadata
   });
 
-  await new Promise<void>((resolve, reject) => {
+  return new Promise<void>((resolve, reject) => {
     let hasStarted = false;
     let settled = false;
     const clearTimers = () => {
@@ -68,8 +102,6 @@ export async function uploadFunMedia(
       }
     );
   });
-
-  return { storagePath };
 }
 
 export async function deleteStorageFile(storagePath: string): Promise<void> {

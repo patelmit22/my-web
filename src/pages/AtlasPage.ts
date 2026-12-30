@@ -1,6 +1,7 @@
 import type { AppState } from '../state/appState';
 import type { AtlasEntry, AtlasSection } from '../types/models';
 import { fmtDate } from '../utils/format';
+import { mediaSrc } from '../utils/mediaSrc';
 import { esc } from '../utils/sanitize';
 
 export const moods = ['wild', 'happy', 'soft', 'chaotic', 'cozy', 'sad', 'unreal', 'in love', 'proud', 'grateful'];
@@ -72,8 +73,8 @@ function renderMedia(entry: AtlasEntry): string {
   const cls = media.length === 1 ? 'one' : media.length === 2 ? 'two' : 'many';
   return `<div class="media-grid ${cls}">${shown.map((item, index) => {
     const tag = item.type === 'video'
-      ? `<video src="${item.data}" controls playsinline preload="metadata"></video>`
-      : `<img src="${item.data}" loading="lazy" decoding="async" data-action="open-lightbox" data-id="${entry.id}" data-index="${index}">`;
+      ? `<video src="${esc(mediaSrc(item))}" controls playsinline preload="metadata"></video>`
+      : `<img src="${esc(mediaSrc(item))}" loading="lazy" decoding="async" data-action="open-lightbox" data-id="${entry.id}" data-index="${index}">`;
     return `<div class="m-item">${tag}${index === 3 && extra > 0 ? `<div class="m-more">+${extra + 1}</div>` : ''}</div>`;
   }).join('')}</div>`;
 }

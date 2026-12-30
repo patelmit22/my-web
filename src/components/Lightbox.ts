@@ -1,11 +1,12 @@
 import type { AtlasEntry } from '../types/models';
+import { mediaSrc } from '../utils/mediaSrc';
 
 export class Lightbox {
   private urls: string[] = [];
   private index = 0;
 
   open(entry: AtlasEntry, index: number): void {
-    this.urls = (entry.media || []).filter(media => media.type === 'image').map(media => media.data);
+    this.urls = (entry.media || []).filter(media => media.type === 'image').map(media => mediaSrc(media)).filter(Boolean);
     this.index = index;
     this.show();
     document.getElementById('lb')?.classList.add('open');

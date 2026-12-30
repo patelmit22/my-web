@@ -1,5 +1,6 @@
 import type { AppState } from '../state/appState';
 import type { AtlasMedia, GameStatus } from '../types/models';
+import { mediaSrc } from '../utils/mediaSrc';
 import { esc } from '../utils/sanitize';
 
 const filters: Array<'all' | GameStatus> = ['all', 'playing', 'finished', 'wishlist', 'dropped'];
@@ -149,6 +150,6 @@ function renderGameCover(cover = '', c1 = '#4338ca', c2 = '#7c3aed', className: 
 function renderGameMedia(media: AtlasMedia[]): string {
   if (!media.length) return '';
   return `<div class="game-memory-section"><div class="game-memory-label">photos & videos</div><div class="game-detail-media">${media.map(item => `<div class="game-media-item">
-    ${item.type === 'video' ? `<video src="${item.data}" controls playsinline preload="metadata"></video>` : `<img src="${item.data}" alt="${esc(item.name || 'game photo')}" loading="lazy" decoding="async">`}
+    ${item.type === 'video' ? `<video src="${esc(mediaSrc(item))}" controls playsinline preload="metadata"></video>` : `<img src="${esc(mediaSrc(item))}" alt="${esc(item.name || 'game photo')}" loading="lazy" decoding="async">`}
   </div>`).join('')}</div></div>`;
 }

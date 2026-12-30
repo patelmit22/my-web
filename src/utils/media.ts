@@ -1,4 +1,5 @@
 import type { AtlasMedia } from '../types/models';
+import { uploadRecordMedia } from '../api/storageApi';
 
 const MAX_VIDEO_BYTES = 8 * 1024 * 1024;
 
@@ -98,13 +99,55 @@ export function videoToData(file: File): Promise<string> {
   });
 }
 
-export async function serializeMedia(picks: MediaPick[], onProgress: (label: string) => void): Promise<AtlasMedia[]> {
+export interface MediaTarget {
+  folder: 'entries' | 'tasks' | 'games';
+  recordId: string;
+}
+
+/**
+ * Turn picked files into media records. With a target, each file goes to
+ * Firebase Storage and the record keeps only its URL. If Storage refuses or
+ * times out, that one file falls back to the old inline base64 save, so a
+ * Storage problem never loses a photo.
+ */
+export async function serializeMedia(
+  picks: MediaPick[],
+  onProgress: (label: string) => void,
+  target?: MediaTarget
+): Promise<AtlasMedia[]> {
   const media: AtlasMedia[] = [];
   for (let i = 0; i < picks.length; i += 1) {
     onProgress(`processing ${i + 1}/${picks.length}...`);
     const pick = picks[i];
+    if (pick.type === 'video') assertVideoSize(pick.file);
+    if (target) {
+      try {
+        const file = pick.type === 'image'
+          ? await compressImageFile(pick.file, jpegName(pick.name))
+          : pick.file;
+        const stored = await uploadRecordMedia(file, target.folder, target.recordId, i, percent => {
+          onProgress(`uploading ${i + 1}/${picks.length} (${percent}%)...`);
+        });
+        media.push({ type: pick.type, url: stored.url, storagePath: stored.storagePath, name: pick.name });
+        continue;
+      } catch (error) {
+        console.warn('Storage upload failed, saving this file inline instead', error);
+      }
+    }
     const data = pick.type === 'image' ? await compressImage(pick.file) : await videoToData(pick.file);
     media.push({ type: pick.type, data, name: pick.name });
   }
   return media;
+}
+
+function assertVideoSize(file: File): void {
+  if (file.size > MAX_VIDEO_BYTES) {
+    const mb = Math.round((file.size / 1024 / 1024) * 10) / 10;
+    throw new Error(`Video "${file.name}" is ${mb} MB. Keep videos under 8 MB so Firebase storage stays healthy.`);
+  }
+}
+
+function jpegName(name: string): string {
+  const base = name.replace(/\.[^.]+$/, '') || 'photo';
+  return `${base}.jpg`;
 }

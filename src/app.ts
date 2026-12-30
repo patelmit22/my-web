@@ -52,6 +52,7 @@ import type { AtlasEntry, AtlasSection, DriveOwner, FinanceKind, FunOwner, FunPa
 import { checked, formValue, morphHtml, morphNode, qs } from './utils/dom';
 import { debounce } from './utils/debounce';
 import { compressImageFile, compressImage, fileToPick, releasePicks, serializeMedia, type MediaPick } from './utils/media';
+import { mediaSrc } from './utils/mediaSrc';
 import { compareTxnsByTradeDateDesc, draftFromOption, financeKindOf, optionEntryName, optionTransactionsFromCsv, parseOptionCsv, parseTradeDate, readOptionDraft } from './utils/financeOptions';
 import { hasQotdAnswer } from './utils/qotdScore';
 import { DEFAULT_TIMEZONE_CONFIG, isValidTimezone, mergeTimezoneConfig } from './utils/timezones';
@@ -62,6 +63,14 @@ export class DashboardApp {
   private readonly toast = new Toast();
   private readonly lightbox = new Lightbox();
   private readonly unsubs: Array<() => void> = [];
+  /**
+   * Work board, Games and Fun vault records carry photos and clips. Their
+   * listeners start the first time someone opens that tab, so signing in and
+   * landing on Home no longer downloads every one of those files.
+   */
+  private readonly lazyDataStarters = new Map<PageId, () => () => void>();
+  /** Lists whose first live Firebase snapshot has arrived (not just the light cache). */
+  private readonly liveLists = new Set<DataPath>();
   private readonly reportedDataErrors = new Set<string>();
   private readonly funViewerUrls: string[] = [];
   private pageCleanup: (() => void) | null = null;
@@ -998,6 +1007,7 @@ export class DashboardApp {
   }
 
   private preparePage(page: PageId): void {
+    this.ensurePageData(page);
     if (page === 'train' && !state.trainSelectedDate) state.trainSelectedDate = sessionKey();
     if (page === 'us') void this.markTodayQotdSeen();
     if (page !== 'documents') return;
@@ -1074,37 +1084,43 @@ export class DashboardApp {
         if (state.activePage === 'home') void this.paintHomeDesk();
       }, error => this.showDataError('Home desk', error))] : []),
       subscribeList('entries', entries => {
+        this.liveLists.add('entries');
         state.entries = entries.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
         saveCachedList('entries', state.entries);
         rerenderEntries();
       }, error => this.showDataError('Atlas entries', error)),
       subscribeList('txns', txns => {
+        this.liveLists.add('txns');
         state.txns = txns.sort(compareTxnsByTradeDateDesc);
         saveCachedList('txns', state.txns);
         rerenderFinance();
       }, error => this.showDataError('Finance', error)),
-      subscribeList('tasks', tasks => {
-        state.tasks = tasks;
-        saveCachedList('tasks', state.tasks);
-        rerenderWork();
-      }, error => this.showDataError('Work board', error)),
-      subscribeList('games', games => {
-        state.games = games;
-        saveCachedList('games', state.games);
-        rerenderGames();
-      }, error => this.showDataError('Games', error)),
       subscribeQotd(days => {
         state.qotdDays = days;
         saveCachedList('qotd', state.qotdDays);
         if (state.activePage === 'us') void this.markTodayQotdSeen();
         rerenderUs();
-      }, error => this.showDataError('Us questions', error)),
-      subscribeList('funPacks', packs => {
-        state.funPacks = packs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-        saveCachedList('funPacks', state.funPacks);
-        rerenderFun();
-      }, error => this.showDataError('Fun vault', error))
+      }, error => this.showDataError('Us questions', error))
     );
+    this.lazyDataStarters.set('work', () => subscribeList('tasks', tasks => {
+      this.liveLists.add('tasks');
+      state.tasks = tasks;
+      saveCachedList('tasks', state.tasks);
+      rerenderWork();
+    }, error => this.showDataError('Work board', error)));
+    this.lazyDataStarters.set('games', () => subscribeList('games', games => {
+      this.liveLists.add('games');
+      state.games = games;
+      saveCachedList('games', state.games);
+      rerenderGames();
+    }, error => this.showDataError('Games', error)));
+    this.lazyDataStarters.set('fun', () => subscribeList('funPacks', packs => {
+      this.liveLists.add('funPacks');
+      state.funPacks = packs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      saveCachedList('funPacks', state.funPacks);
+      rerenderFun();
+    }, error => this.showDataError('Fun vault', error)));
+    this.ensurePageData(state.activePage);
     if (state.currentUser?.role === 'me') {
       this.unsubs.push(
         subscribeWorkoutProgram(program => {
@@ -1123,6 +1139,27 @@ export class DashboardApp {
 
   private disposeDataSubscriptions(): void {
     while (this.unsubs.length) this.unsubs.pop()?.();
+    this.lazyDataStarters.clear();
+    this.liveLists.clear();
+  }
+
+  /** Start the photo-heavy listener for a tab the first time it is opened. */
+  private ensurePageData(page: PageId): void {
+    const start = this.lazyDataStarters.get(page);
+    if (!start) return;
+    this.lazyDataStarters.delete(page);
+    this.unsubs.push(start());
+  }
+
+  /**
+   * The local cache holds records with their photos stripped. Saving an
+   * edit built from that copy would write the record back without its
+   * photos, so edits wait until the live data has arrived.
+   */
+  private requireLiveList(path: DataPath): boolean {
+    if (this.liveLists.has(path)) return true;
+    this.toast.show('still loading, try again in a moment', 'err');
+    return false;
   }
 
   private renderActiveDataPage(page: PageId): void {
@@ -1530,7 +1567,7 @@ export class DashboardApp {
     const title = state.atlasSection === 'protected' ? 'Our relation with protection' : 'Our stories';
     const stories = entries.map(entry => {
       const media = (entry.media || []).map(item => {
-        if (item.type === 'image') return `<img src="${escapeAttr(item.data)}" alt="${escapeHtml(item.name || 'photo')}">`;
+        if (item.type === 'image') return `<img src="${escapeAttr(mediaSrc(item))}" alt="${escapeHtml(item.name || 'photo')}">`;
         return `<p class="video-note">Video attached: ${escapeHtml(item.name || 'video')}</p>`;
       }).join('');
       const tags = [entry.mood, ...(entry.tags || [])]
@@ -1828,9 +1865,10 @@ export class DashboardApp {
     const button = qs<HTMLButtonElement>('#m-ksave');
     button.disabled = true;
     try {
-      const media = await serializeMedia(state.workMediaPicks, label => { button.textContent = label; });
+      const taskId = `k_${Date.now()}`;
+      const media = await serializeMedia(state.workMediaPicks, label => { button.textContent = label; }, { folder: 'tasks', recordId: taskId });
       await saveTask({
-        id: `k_${Date.now()}`,
+        id: taskId,
         title,
         note: formValue(document, '#m-knote'),
         media,
@@ -1852,6 +1890,7 @@ export class DashboardApp {
   }
 
   private async saveWorkTaskDetail(): Promise<void> {
+    if (!this.requireLiveList('tasks')) return;
     const task = state.tasks.find(item => item.id === state.selectedTaskId);
     if (!task) return this.toast.show('work not found', 'err');
     const title = formValue(document, '#m-kd-title');
@@ -1859,7 +1898,7 @@ export class DashboardApp {
     const button = qs<HTMLButtonElement>('#m-kd-save');
     button.disabled = true;
     try {
-      const addedMedia = await serializeMedia(state.workMediaPicks, label => { button.textContent = label; });
+      const addedMedia = await serializeMedia(state.workMediaPicks, label => { button.textContent = label; }, { folder: 'tasks', recordId: task.id });
       await saveTask({
         ...task,
         title,
@@ -2077,10 +2116,11 @@ export class DashboardApp {
     const button = qs<HTMLButtonElement>('#m-save');
     button.disabled = true;
     try {
-      const media = await serializeMedia(state.mediaPicks, label => { button.textContent = label; });
+      const entryId = Date.now();
+      const media = await serializeMedia(state.mediaPicks, label => { button.textContent = label; }, { folder: 'entries', recordId: String(entryId) });
       button.textContent = 'saving...';
       const entry: AtlasEntry = {
-        id: Date.now(),
+        id: entryId,
         who: state.currentUser!.role,
         section: qs<HTMLSelectElement>('#m-esection').value as AtlasSection,
         title,
@@ -2149,6 +2189,7 @@ export class DashboardApp {
   }
 
   private async saveGame(): Promise<void> {
+    if (!this.requireLiveList('games')) return;
     const name = formValue(document, '#m-gname');
     if (!name) return this.toast.show('add a name', 'err');
     const button = qs<HTMLButtonElement>('#m-gsave');
@@ -2156,13 +2197,14 @@ export class DashboardApp {
     const palette = [['#7c3aed', '#22d3ee'], ['#f472b6', '#7c3aed'], ['#22c55e', '#0ea5e9'], ['#f59e0b', '#ef4444'], ['#06b6d4', '#3b82f6']];
     const colors = palette[Math.floor(Math.random() * palette.length)];
     try {
-      const media = await serializeMedia(state.gameMediaPicks, label => { button.textContent = label; });
+      const gameId = `g_${Date.now()}`;
+      const media = await serializeMedia(state.gameMediaPicks, label => { button.textContent = label; }, { folder: 'games', recordId: gameId });
       const coverPick = state.gameCoverPicks[0];
-      const uploadedCover = coverPick ? await compressImage(coverPick.file, 900, 0.75) : '';
+      const uploadedCover = coverPick ? await uploadGameCover(coverPick, gameId, label => { button.textContent = label; }) : '';
       const coverThumb = coverPick ? await compressImage(coverPick.file, 480, 0.72) : '';
       button.textContent = 'saving...';
       const game: Game = {
-        id: `g_${Date.now()}`,
+        id: gameId,
         name,
         platform: qs<HTMLSelectElement>('#m-gplat').value,
         status: qs<HTMLSelectElement>('#m-gstatus').value as GameStatus,
@@ -2195,14 +2237,15 @@ export class DashboardApp {
   }
 
   private async saveGameDetail(): Promise<void> {
+    if (!this.requireLiveList('games')) return;
     const game = state.games.find(item => item.id === state.selectedGameId);
     if (!game) return this.toast.show('game not found', 'err');
     const button = qs<HTMLButtonElement>('#m-gd-save');
     button.disabled = true;
     try {
-      const addedMedia = await serializeMedia(state.gameMediaPicks, label => { button.textContent = label; });
+      const addedMedia = await serializeMedia(state.gameMediaPicks, label => { button.textContent = label; }, { folder: 'games', recordId: game.id });
       const coverPick = state.gameCoverPicks[0];
-      const uploadedCover = coverPick ? await compressImage(coverPick.file, 900, 0.75) : '';
+      const uploadedCover = coverPick ? await uploadGameCover(coverPick, game.id, label => { button.textContent = label; }) : '';
       const coverThumb = coverPick ? await compressImage(coverPick.file, 480, 0.72) : '';
       button.textContent = 'saving...';
       const updated: Game = {
@@ -2627,6 +2670,16 @@ function escapeHtml(value: string): string {
 
 function escapeAttr(value: string): string {
   return escapeHtml(value).replace(/`/g, '&#096;');
+}
+
+/**
+ * Full-size game cover: saved to Firebase Storage like other media, so the
+ * games list no longer carries a 900px base64 image per game. Falls back to
+ * the old inline cover if Storage refuses.
+ */
+async function uploadGameCover(pick: MediaPick, gameId: string, onProgress: (label: string) => void): Promise<string> {
+  const [cover] = await serializeMedia([pick], onProgress, { folder: 'games', recordId: `${gameId}-cover` });
+  return cover ? mediaSrc(cover) : '';
 }
 
 /**

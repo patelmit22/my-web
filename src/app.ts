@@ -2720,20 +2720,3 @@ function safeFileBase(value: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 70) || 'fun-memory';
 }
-
-function downloadFile(file: File): void {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
-
-function downloadFiles(files: File[]): void {
-  files.forEach((file, index) => {
-    window.setTimeout(() => downloadFile(file), index * 250);
-  });
-}

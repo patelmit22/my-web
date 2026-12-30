@@ -6,6 +6,16 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# The app only ever navigates internally with #hash routes, so a plain path
+# like /finance never reaches the server on an in-app click. But Netlify has
+# no file at that path, so typing or sharing it directly 404s. Real files
+# (assets, netlify functions, rose-logo.png, etc.) still win over this - it
+# only kicks in for paths nothing else matches.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
 # Security headers for every published path. Kept in netlify.toml because this
 # file is already the Netlify config; there is no public/_headers file.
 # CSP hosts come from index.html, the production bundle, and the stylesheets:

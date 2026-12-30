@@ -38,7 +38,7 @@ export function renderTaskModal(state: AppState): string {
   return `<div class="modal-backdrop" id="modal-task">
     <div class="modal work-modal"><button class="modal-close" data-action="close-modal" data-modal="modal-task">×</button>
       <div class="modal-title">new work</div>
-      <div class="modal-sub">write the job, add notes, and attach pictures from your Mac or camera.</div>
+      <div class="modal-sub">write the job, add notes, and attach pictures from your device or camera.</div>
       <div class="field"><label class="field-label">what needs doing?</label><input class="field-input" id="m-ktitle"></div>
       <div class="field"><label class="field-label">details / notes</label><textarea class="field-ta work-note-ta" id="m-knote" placeholder="what is broken, what to check, parts needed, next step..."></textarea></div>
       <div class="field"><label class="field-label">column</label><select class="field-sel" id="m-kcol"><option value="todo">to do</option><option value="doing">doing</option><option value="done">done</option></select></div>

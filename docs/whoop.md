@@ -1,6 +1,6 @@
 # WHOOP on mitpatel.family
 
-Step one connects a dashboard user to WHOOP and reads the last 7 days of recovery, sleep, and cycle strain from the server. The Train page does not show this yet. Nothing here is deployed until the pull request is merged.
+This connects a dashboard user to WHOOP and reads the last 7 days of recovery, sleep, and cycle strain from the server. It is live: a WHOOP summary shows on Home, a fuller one on the Train page, and there's a dedicated WHOOP page with recovery/sleep/strain charts.
 
 ## 1. Register the WHOOP app
 
@@ -70,7 +70,7 @@ In Realtime Database, a parent `.read` or `.write` grant cannot be revoked by a 
 }
 ```
 
-This pull request does not change the live rules.
+These rules live in the Firebase console, not in this repo, so this doc can't confirm whether they're actually applied. Check them directly in Firebase: Realtime Database → Rules.
 
 ## 5. How login works
 
@@ -93,6 +93,6 @@ Data calls, checked against the [WHOOP API reference](https://developer.whoop.co
 
 Each call uses `start`, `end`, and `limit=25`, and follows `next_token` as `nextToken`.
 
-## 6. Not in this step
+## 6. Where this shows up in the app
 
-There is no Train page button yet. `src/api/whoop.ts` is the typed client for the next step: `connectWhoop()` and `fetchWhoopSummary()`. The app's existing history rewrite drops the `?whoop=` query after sign-in resolves, so a later UI should read that flag on load or keep the query.
+`src/api/whoop.ts` is the typed client: `connectWhoop()` and `fetchWhoopSummary()`. `src/components/WhoopSummary.ts` renders the compact summary used on Home and on the Train page's `.whoop-today` widget; `src/pages/WhoopPage.ts` is the full page (`#whoop`) with the recovery/sleep/strain charts. The app's history rewrite drops the `?whoop=` query after sign-in resolves, and the connect/retry UI reads `state.whoopReason` to show a specific message (e.g. access was turned off) rather than the raw reason string.

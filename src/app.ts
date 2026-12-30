@@ -1004,7 +1004,13 @@ export class DashboardApp {
     const painted = this.paintPage(oldPage !== nextPage);
     if (nextPage === 'documents') void this.maybeAutoLoadDriveDocs();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    const scrollBehavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
+    // On desktop .main scrolls internally (see layout.css), so the window
+    // itself has nothing to scroll there; on mobile the window still
+    // scrolls and .main doesn't. Reset both so a page switch starts at the
+    // top either way.
+    window.scrollTo({ top: 0, behavior: scrollBehavior });
+    document.querySelector('.main')?.scrollTo({ top: 0, behavior: scrollBehavior });
     return painted;
   }
 

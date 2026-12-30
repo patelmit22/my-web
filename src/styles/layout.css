@@ -13,18 +13,20 @@
   padding:1.4rem 0;
   display:flex;flex-direction:column;align-items:center;
   /*
-    An explicit height:100vh here used to cap the sidebar's own box at one
-    viewport tall. On a page taller than the sidebar's grid row would
-    otherwise need (e.g. a long Work board), a fixed height stops the grid
-    from stretching this item to match the row, which gives position:sticky
-    too short a containing block to stick in — it detaches and scrolls away
-    well before the page actually ends. min-height plus an explicit
-    align-self:stretch keeps the sidebar at least one viewport tall (so it
-    still looks full-height on short pages) while letting it stretch to the
-    full row height on long ones, so sticky has room to stay pinned for the
-    whole scroll.
+    No explicit height or position:sticky here on purpose. On desktop
+    (see the min-width:901px block below) #app-screen.active is a fixed
+    height:100vh grid row and .main does its own internal scrolling, so the
+    sidebar — a plain grid item stretching to fill that row by default — is
+    simply always on screen; it never needs to "stick" to anything. (An
+    earlier sticky-positioned, explicit-height version of this rule could
+    detach from the top and scroll away on a page taller than one viewport,
+    because the grid row then had to grow to fit that tall page and either
+    gave position:sticky too short a containing block to stay pinned in, or
+    stretched the sidebar's own box to match and spread its flex content
+    across it.) Below 900px wide, the mobile media query below replaces
+    this with a fixed bottom bar, same as before.
   */
-  position:sticky;top:0;min-height:100vh;align-self:stretch;
+  overflow-y:auto;
   z-index:50;
 }
 .sb-logo{
@@ -206,6 +208,18 @@
   .sb-nav{min-height:0}
   .sb-logo,.sb-bottom{flex-shrink:0}
   .sb-item{min-height:30px}
+  /*
+    Fix the app shell to exactly one viewport tall and let .main scroll
+    internally, instead of the whole document growing past 100vh. That
+    keeps the sidebar permanently in view with no sticky/grid-stretch
+    trickery needed (see the .sidebar rule above). min-height:0 overrides
+    the default automatic minimum size grid items get from their own
+    content, which would otherwise force this row taller than 100vh again.
+    Mobile is unaffected: it's taken out of grid flow below (position:fixed
+    bottom bar) and the whole page still scrolls as before.
+  */
+  #app-screen.active{height:100vh;overflow:hidden}
+  .main{height:100%;min-height:0;overflow-y:auto}
 }
 @media(min-width:901px) and (max-height:650px){
   .sidebar{padding:0.75rem 0}

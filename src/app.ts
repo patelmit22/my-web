@@ -1,7 +1,7 @@
 import { mountRoseFab, renderRoseFab, unmountRoseFab, handleRoseAction } from './components/RoseFab';
 import { mountRoseGreeting, resetRoseGreeting } from './components/RoseGreeting';
 import { roseGreeting, roseWeekly } from './api/rose';
-import { isMoodId } from './utils/homeDesk';
+import { emptyHomeDesk, habitLevelAfterTap, isMoodId } from './utils/homeDesk';
 import { cachedWhoopSummary, connectWhoop, fetchWhoopSummary } from './api/whoop';
 import { saveCountdown, saveGoal, saveGratitude, saveHabitCheck, saveHabitName, saveMood, saveShelf, subscribeHomeDesk } from './api/homeDeskApi';
 import { subscribeWeekly, getWeekly, saveWeekly, markWeeklySeen } from './api/databaseApi';
@@ -42,7 +42,7 @@ import { ensureRoute, prefetchRoute, renderRoute, ROUTES } from './pages/loadPag
 import { onIdle } from './utils/idle';
 import { Lightbox } from './components/Lightbox';
 import { openModal, closeModal } from './components/Modal';
-import { renderModalShell } from './components/Modals';
+import { renderModalShell } from './components/ModalShell';
 import { Toast } from './components/Toast';
 import { connectDrive, deleteDriveDoc, driveCacheAge, isDriveConnected, listDriveDocs, loadCachedDriveDocs, uploadDriveDoc, wasDriveConnected } from './api/driveApi';
 import { deleteStorageFile, getStorageFileUrl, uploadFunMedia } from './api/storageApi';
@@ -902,7 +902,6 @@ export class DashboardApp {
     const today = localDateKey();
     const desk = state.homeDesk;
     const current = desk?.checks[today]?.[id] || 0;
-    const { habitLevelAfterTap, emptyHomeDesk } = await import('./utils/homeDesk');
     const level = habitLevelAfterTap(current, dot);
     const base = desk || emptyHomeDesk();
     state.homeDesk = { ...base, checks: { ...base.checks, [today]: { ...(base.checks[today] || {}), [id]: level } } };
@@ -914,7 +913,6 @@ export class DashboardApp {
   private async saveDeskMood(mood: string): Promise<void> {
     if (!isMoodId(mood)) return;
     const key = localDateKey();
-    const { emptyHomeDesk } = await import('./utils/homeDesk');
     const base = state.homeDesk || emptyHomeDesk();
     state.deskChoosingMood = false;
     state.homeDesk = { ...base, moods: { ...base.moods, [key]: mood } };

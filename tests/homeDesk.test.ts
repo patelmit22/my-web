@@ -65,7 +65,11 @@ describe('home desk', () => {
     assert.equal(html.includes('Quick links'), false);
     assert.match(html, /Atomic Habits by James Clear/);
     assert.match(html, /Huberman Lab/);
-    assert.match(html, /Grateful for: a warm meal and a little quiet/);
+    assert.match(html, /data-desk="reading"/);
+    assert.match(html, /data-desk="listening"/);
+    assert.match(html, /Grateful for:/);
+    assert.match(html, /data-desk="gratitude"/);
+    assert.match(html, /placeholder="a warm meal and a little quiet"/);
     assert.match(html, new RegExp(goalForDate('2026-12-08')));
     assert.equal(html.includes('data-desk="goal"'), false);
     assert.equal(html.includes('Add a book'), false);

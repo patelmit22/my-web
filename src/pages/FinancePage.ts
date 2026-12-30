@@ -36,33 +36,22 @@ export function renderFinancePage(state: AppState): string {
     const kind = financeKindOf(txn);
     return kind === 'option' || kind === 'spending' || kind === 'general';
   });
-  const subwayTxns = state.txns.filter(txn => financeKindOf(txn) === 'subway_cash' || financeKindOf(txn) === 'subway_expense');
   const optionMo = monthTxns.filter(txn => financeKindOf(txn) === 'option').reduce((total, txn) => total + cashEffect(txn), 0);
   const spendingMo = sum(monthTxns, txn => {
     const kind = financeKindOf(txn);
     return txn.type === 'out' && (kind === 'spending' || kind === 'general');
   });
-  const subwayCashMo = sum(monthTxns, txn => financeKindOf(txn) === 'subway_cash');
-  const subwayExpenseMo = sum(monthTxns, txn => financeKindOf(txn) === 'subway_expense');
   const personalBalance = personalTxns.reduce((total, txn) => total + cashEffect(txn), 0);
-  const subwayBalance = subwayTxns.reduce((total, txn) => total + cashEffect(txn), 0);
   const personalOptionTxns = state.txns.filter(txn => financeKindOf(txn) === 'option');
   const personalSpendingTxns = state.txns.filter(txn => financeKindOf(txn) === 'spending' || (financeKindOf(txn) === 'general' && txn.type === 'out'));
-  const subwayCashTxns = state.txns.filter(txn => financeKindOf(txn) === 'subway_cash');
-  const subwayExpenseTxns = state.txns.filter(txn => financeKindOf(txn) === 'subway_expense');
-  const isPersonal = state.financeView === 'personal';
 
+  // The Subway manager dashboard (and its finance-view tab switcher) is
+  // hidden from the UI by request. Its transaction kinds, state field, and
+  // rendering code are left in place below/elsewhere in case it's wanted
+  // back later — this page just no longer offers a way to reach it.
   return `<section class="page active" id="page-finance">
-    <div class="page-header"><div><div class="page-title">Finance</div><div class="page-sub">two separate dashboards, one clean money history.</div></div></div>
-    <div class="finance-view-tabs" role="tablist" aria-label="Finance dashboard">
-      <button class="finance-view-tab ${isPersonal ? 'active' : ''}" data-action="finance-view" data-view="personal" role="tab" aria-selected="${isPersonal}">
-        <span class="finance-view-icon personal">$</span><span><strong>My finance</strong><small>options and spending</small></span>
-      </button>
-      <button class="finance-view-tab ${!isPersonal ? 'active subway' : ''}" data-action="finance-view" data-view="subway" role="tab" aria-selected="${!isPersonal}">
-        <span class="finance-view-icon subway">S</span><span><strong>Subway</strong><small>store cash and expenses</small></span>
-      </button>
-    </div>
-    ${isPersonal ? `<div class="finance-section-block finance-dashboard personal-dashboard">
+    <div class="page-header"><div><div class="page-title">Finance</div><div class="page-sub">options and spending, one clean money history.</div></div></div>
+    <div class="finance-section-block finance-dashboard personal-dashboard">
       <div class="finance-section-head">
         <div>
           <div class="finance-eyebrow">personal dashboard</div>
@@ -85,29 +74,7 @@ export function renderFinancePage(state: AppState): string {
         ${renderPanel(state, 'Options: covered calls & puts', personalOptionTxns, 'option', 'personal-options')}
         ${renderPanel(state, 'Spending', personalSpendingTxns, 'spending', 'personal-spending')}
       </div>
-    </div>` : `<div class="finance-section-block finance-dashboard subway-section">
-      <div class="finance-section-head">
-        <div>
-          <div class="finance-eyebrow subway">manager dashboard</div>
-          <div class="section-title">Subway manager cash</div>
-          <div class="finance-section-sub">Cash collected and expenses for Walmart, Maple Grove, and Brooklyn Park stores.</div>
-        </div>
-        <div class="finance-section-actions">
-          <button class="finance-action compact" data-action="open-txn-modal" data-kind="subway_cash">+ Subway cash</button>
-          <button class="finance-action compact" data-action="open-txn-modal" data-kind="subway_expense">+ Subway expense</button>
-        </div>
-      </div>
-      ${renderTrendCard('Subway cash flow', subwayBalance, subwayCashTxns, subwayExpenseTxns, 'cash collected', 'store expenses', true)}
-      <div class="kpi-row finance-kpi-row subway-kpi-row">
-        <div class="kpi"><div class="kpi-label">Subway net</div><div class="kpi-value ${subwayBalance >= 0 ? 'pos' : 'neg'}">${currency(subwayBalance)}</div><div class="kpi-change">cash minus expenses, all time</div></div>
-        <div class="kpi"><div class="kpi-label">Subway cash</div><div class="kpi-value pos">${currency(subwayCashMo)}</div><div class="kpi-change">collected this month</div></div>
-        <div class="kpi"><div class="kpi-label">Subway expenses</div><div class="kpi-value neg">${currency(subwayExpenseMo)}</div><div class="kpi-change">this month</div></div>
-      </div>
-      <div class="finance-grid subway-grid">
-        ${renderPanel(state, 'Cash collected', subwayCashTxns, 'subway_cash', 'subway-cash')}
-        ${renderPanel(state, 'Store expenses', subwayExpenseTxns, 'subway_expense', 'subway-expenses')}
-      </div>
-    </div>`}
+    </div>
   </section>`;
 }
 

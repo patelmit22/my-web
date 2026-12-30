@@ -27,6 +27,9 @@ button.desk-dot{cursor:pointer}
 .desk-dot.is-on span{background:#5eead4;box-shadow:0 0 8px rgba(94,234,212,0.7);border-color:#5eead4}
 .desk-banner p:last-child,.desk-serif{font-family:'Fraunces',serif;font-style:italic;font-size:16px;line-height:1.35;color:#fde68a;margin:0}
 .desk-banner--mint p:last-child{color:#d1fae5}
+.desk-serif-row{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-family:'Fraunces',serif;font-style:italic;font-size:16px;line-height:1.35;color:#fde68a}
+.desk-serif-input{flex:1;min-width:80px;border:0;background:transparent;color:inherit;font:inherit;padding:2px 0}
+.desk-serif-input::placeholder,.desk-line::placeholder{color:rgba(244,251,249,0.45);font-style:italic}
 .desk-links{display:flex;flex-wrap:wrap;gap:8px}
 .desk-link{
   display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;

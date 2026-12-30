@@ -6,7 +6,7 @@ import { cachedWhoopSummary, connectWhoop, fetchWhoopSummary } from './api/whoop
 import { saveCountdown, saveGoal, saveGratitude, saveHabitCheck, saveHabitName, saveMood, saveShelf, subscribeHomeDesk } from './api/homeDeskApi';
 import { subscribeWeekly, getWeekly, saveWeekly, markWeeklySeen } from './api/databaseApi';
 import { weekKeyForDate as isoWeekKey } from './utils/qotdDates';
-import { cleanAuthError, configureAuthPersistence, onAuthChanged, passwordResetFailureMessage, passwordResetSentMessage, resolveCurrentUser, sendPasswordResetEmail, signIn, signOut } from './api/authApi';
+import { cleanAuthError, configureAuthPersistence, notAuthorizedMessage, onAuthChanged, passwordResetFailureMessage, passwordResetSentMessage, resolveCurrentUser, sendPasswordResetEmail, signIn, signOut } from './api/authApi';
 import {
   clearNextVisit as clearNextVisitApi,
   deleteEntry,
@@ -97,7 +97,18 @@ export class DashboardApp {
         this.renderAuth();
         return;
       }
-      state.currentUser = await resolveCurrentUser(user.email || '');
+      try {
+        state.currentUser = await resolveCurrentUser(user.email || '');
+      } catch {
+        await signOut();
+        this.renderAuth();
+        const msg = document.getElementById('auth-msg');
+        if (msg) {
+          msg.textContent = notAuthorizedMessage;
+          msg.classList.add('err');
+        }
+        return;
+      }
       const whoopQuery = new URLSearchParams(window.location.search);
       const whoopFlag = whoopQuery.get('whoop');
       const whoopReason = whoopQuery.get('reason');

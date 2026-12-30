@@ -44,6 +44,15 @@ export function onAuthChanged(callback: (user: User | null) => void): () => void
   return onAuthStateChanged(auth, callback);
 }
 
+export const notAuthorizedMessage = 'This account isn\'t set up for this app. Ask the owner to add your email in Settings.';
+
+/**
+ * Any email with a Firebase Authentication account can sign in, but only the
+ * owner and the one email configured in Settings as "her access" should get
+ * into the app. Anything else — including an email that used to be "her"
+ * before access was removed — must be rejected rather than silently given
+ * the "her" role, which is what used to happen here.
+ */
 export async function resolveCurrentUser(email: string): Promise<CurrentUser> {
   const normalized = email.toLowerCase();
   if (normalized === ownerEmail) {
@@ -51,11 +60,11 @@ export async function resolveCurrentUser(email: string): Promise<CurrentUser> {
   }
 
   const her = await getHerConfig();
-  if (her?.email?.toLowerCase() === normalized) {
+  if (her?.email && her.email.toLowerCase() === normalized) {
     return { email: normalized, role: 'her', display: her.display || 'Her' };
   }
 
-  return { email: normalized, role: 'her', display: 'Her' };
+  throw new Error('not-authorized');
 }
 
 function authErrorCode(error: unknown): string {

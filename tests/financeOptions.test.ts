@@ -193,8 +193,14 @@ describe('finance options log view', () => {
     assert.equal(spending.includes('trade date'), false);
     assert.equal(spending.includes('Pending'), false);
     assert.match(spending, /what did you spend on\?/);
+  });
+
+  it('no longer offers the Subway manager dashboard, whatever financeView is set to', () => {
+    const personal = renderFinancePage({ ...state, financeView: 'personal', txns: [] });
     const subway = renderFinancePage({ ...state, financeView: 'subway', txns: [] });
-    assert.equal(subway.includes('import csv'), false);
-    assert.match(subway, /Subway manager cash/);
+    assert.equal(personal.includes('Subway manager cash'), false);
+    assert.equal(subway.includes('Subway manager cash'), false);
+    assert.match(personal, /My finance/);
+    assert.match(subway, /My finance/);
   });
 });

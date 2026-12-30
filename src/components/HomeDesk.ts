@@ -29,7 +29,8 @@ const LINKS = [
   { label: 'Drive', href: 'https://drive.google.com', icon: '▦' },
   { label: 'Fidelity', href: 'https://digital.fidelity.com', icon: '◈' },
   { label: 'YouTube', href: 'https://www.youtube.com', icon: '▶' },
-  { label: 'Calendar', href: 'https://calendar.google.com', icon: '▦' }
+  { label: 'Calendar', href: 'https://calendar.google.com', icon: '▦' },
+  { label: 'Cricket', href: 'https://www.espncricinfo.com', icon: '🏏' }
 ];
 
 export function renderQuickLinks(role: string | undefined): string {
@@ -38,7 +39,6 @@ export function renderQuickLinks(role: string | undefined): string {
     <p class="desk-kicker">Quick links</p>
     <div class="quick-links__dock">
       ${LINKS.map(link => `<a class="quick-link" href="${link.href}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">${link.icon}</span>${link.label}</a>`).join('')}
-      <button type="button" class="quick-link" data-action="nav" data-page="train"><span aria-hidden="true">🏏</span>Cricket</button>
     </div>
   </section>`;
 }
@@ -132,20 +132,22 @@ function goal(_desk: HomeDeskData | null, today: string): string {
 }
 
 function gratitude(desk: HomeDeskData | null, today: string): string {
-  const line = desk?.gratitude[today]?.trim() || GRATITUDE_PLACEHOLDER;
+  const value = desk?.gratitude[today] || '';
   return `<article class="glass desk-tile desk-third desk-banner desk-banner--amber">
     <p class="desk-kicker">Gratitude</p>
-    <p class="desk-serif">Grateful for: ${esc(line)}</p>
+    <p class="desk-serif-row">Grateful for:
+      <input class="desk-serif-input" data-desk="gratitude" value="${esc(value)}" maxlength="200" placeholder="${esc(GRATITUDE_PLACEHOLDER)}" aria-label="Grateful for">
+    </p>
   </article>`;
 }
 
 function shelf(desk: HomeDeskData | null): string {
-  const reading = desk?.reading?.trim() || READING_PLACEHOLDER;
-  const listening = desk?.listening?.trim() || LISTENING_PLACEHOLDER;
+  const reading = desk?.reading || '';
+  const listening = desk?.listening || '';
   return `<article class="glass desk-tile desk-third">
     <p class="desk-kicker desk-kicker--violet">Reading / listening</p>
-    <p class="desk-shelf"><span>Now reading</span>${esc(reading)}</p>
-    <p class="desk-shelf"><span>Now listening</span>${esc(listening)}</p>
+    <p class="desk-shelf"><span>Now reading</span><input class="desk-line" data-desk="reading" value="${esc(reading)}" maxlength="80" placeholder="${esc(READING_PLACEHOLDER)}" aria-label="Now reading"></p>
+    <p class="desk-shelf"><span>Now listening</span><input class="desk-line" data-desk="listening" value="${esc(listening)}" maxlength="80" placeholder="${esc(LISTENING_PLACEHOLDER)}" aria-label="Now listening"></p>
   </article>`;
 }
 

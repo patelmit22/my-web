@@ -1,14 +1,11 @@
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/auth';
-import 'firebase/compat/database';
-import 'firebase/compat/storage';
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getDatabase } from 'firebase/database';
+import { getStorage } from 'firebase/storage';
 import { firebaseConfig } from '../config/firebase';
 
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
-}
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-export const auth = firebase.auth();
-export const db = firebase.database();
-export const storage = firebase.storage();
-export { firebase };
+export const auth = getAuth(app);
+export const db = getDatabase(app);
+export const storage = getStorage(app);

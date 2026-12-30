@@ -1,3 +1,4 @@
+import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import type { FunOwner } from '../types/models';
 import { storage } from './firebaseClient';
 
@@ -13,8 +14,8 @@ export async function uploadFunMedia(
   onProgress?: (percent: number) => void
 ): Promise<UploadedMedia> {
   const storagePath = `fun-vault/${owner}/${packId}/${index + 1}-${safeStorageName(file.name)}`;
-  const ref = storage.ref(storagePath);
-  const task = ref.put(file, {
+  const storageRef = ref(storage, storagePath);
+  const task = uploadBytesResumable(storageRef, file, {
     contentType: file.type || 'application/octet-stream',
     customMetadata: { originalName: file.name, owner }
   });
@@ -73,11 +74,11 @@ export async function uploadFunMedia(
 }
 
 export async function deleteStorageFile(storagePath: string): Promise<void> {
-  await storage.ref(storagePath).delete();
+  await deleteObject(ref(storage, storagePath));
 }
 
 export async function getStorageFileUrl(storagePath: string): Promise<string> {
-  return storage.ref(storagePath).getDownloadURL();
+  return getDownloadURL(ref(storage, storagePath));
 }
 
 function safeStorageName(name: string): string {

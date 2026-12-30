@@ -1,3 +1,4 @@
+import { child, get, onValue, ref, remove, runTransaction, set, update } from 'firebase/database';
 import type { WeeklyActivity } from '../types/models';
 import { omitUndefined } from '../utils/omitUndefined';
 import { weekKeyForDate } from '../utils/qotdDates';
@@ -19,31 +20,29 @@ export function subscribeList<TPath extends DataPath>(
   callback: (items: DataMap[TPath][]) => void,
   onError: (error: Error) => void
 ): () => void {
-  const ref = db.ref(path);
-  const listener = ref.on(
-    'value',
+  return onValue(
+    ref(db, path),
     snap => {
       const items: DataMap[TPath][] = [];
-      snap.forEach(child => {
-        items.push(child.val());
+      snap.forEach(childSnap => {
+        items.push(childSnap.val());
       });
       callback(items);
     },
     error => onError(error)
   );
-  return () => ref.off('value', listener);
 }
 
 export function saveEntry(entry: AtlasEntry): Promise<void> {
-  return db.ref(`entries/${entry.id}`).set(entry);
+  return set(ref(db, `entries/${entry.id}`), entry);
 }
 
 export function deleteEntry(id: number | string): Promise<void> {
-  return db.ref(`entries/${id}`).remove();
+  return remove(ref(db, `entries/${id}`));
 }
 
 export function saveTransaction(transaction: Transaction): Promise<void> {
-  return db.ref(`txns/${transaction.id}`).set(omitUndefined(transaction));
+  return set(ref(db, `txns/${transaction.id}`), omitUndefined(transaction));
 }
 
 export function saveTransactions(transactions: Transaction[]): Promise<void> {
@@ -51,23 +50,23 @@ export function saveTransactions(transactions: Transaction[]): Promise<void> {
   transactions.forEach(transaction => {
     updates[`txns/${transaction.id}`] = omitUndefined(transaction);
   });
-  return db.ref().update(updates);
+  return update(ref(db), updates);
 }
 
 export function deleteTransaction(id: string): Promise<void> {
-  return db.ref(`txns/${id}`).remove();
+  return remove(ref(db, `txns/${id}`));
 }
 
 export function saveTask(task: WorkTask): Promise<void> {
-  return db.ref(`tasks/${task.id}`).set(task);
+  return set(ref(db, `tasks/${task.id}`), task);
 }
 
 export function updateTaskColumn(id: string, col: WorkTask['col']): Promise<void> {
-  return db.ref(`tasks/${id}/col`).set(col);
+  return set(ref(db, `tasks/${id}/col`), col);
 }
 
 export function deleteTask(id: string): Promise<void> {
-  return db.ref(`tasks/${id}`).remove();
+  return remove(ref(db, `tasks/${id}`));
 }
 
 export async function saveGame(game: Game, existingGames: Game[]): Promise<void> {
@@ -84,31 +83,30 @@ export async function saveGame(game: Game, existingGames: Game[]): Promise<void>
   Object.entries(saved).forEach(([key, value]) => {
     updates[`games/${saved.id}/${key}`] = value;
   });
-  await db.ref().update(updates);
+  await update(ref(db), updates);
 }
 
 export function deleteGame(id: string): Promise<void> {
-  return db.ref(`games/${id}`).remove();
+  return remove(ref(db, `games/${id}`));
 }
 
 export function saveFunPack(pack: FunPack): Promise<void> {
-  return db.ref(`funPacks/${pack.id}`).set(pack);
+  return set(ref(db, `funPacks/${pack.id}`), pack);
 }
 
 export function deleteFunPack(id: string): Promise<void> {
-  return db.ref(`funPacks/${id}`).remove();
+  return remove(ref(db, `funPacks/${id}`));
 }
 
 export function subscribeQotd(callback: (days: QotdDay[]) => void, onError: (error: Error) => void): () => void {
-  const ref = db.ref('qotd');
-  const listener = ref.on(
-    'value',
+  return onValue(
+    ref(db, 'qotd'),
     snap => {
       const days: QotdDay[] = [];
-      snap.forEach(child => {
-        const value = child.val() || {};
+      snap.forEach(childSnap => {
+        const value = childSnap.val() || {};
         days.push({
-          date: child.key || value.date || '',
+          date: childSnap.key || value.date || '',
           q: value.q || '',
           category: value.category || 'sweet',
           me: normalizeQotdAnswer(value.me),
@@ -123,7 +121,6 @@ export function subscribeQotd(callback: (days: QotdDay[]) => void, onError: (err
     },
     error => onError(error)
   );
-  return () => ref.off('value', listener);
 }
 
 export async function markQotdSeen(
@@ -132,14 +129,14 @@ export async function markQotdSeen(
   question: string,
   category: QotdCategory
 ): Promise<void> {
-  const dayRef = db.ref(`qotd/${dateKey}`);
-  const snap = await dayRef.once('value');
+  const dayRef = ref(db, `qotd/${dateKey}`);
+  const snap = await get(dayRef);
   const updates: Record<string, unknown> = {};
   if (!snap.child('q').exists()) updates.q = question;
   if (!snap.child('category').exists()) updates.category = category;
-  if (Object.keys(updates).length) await dayRef.update(updates);
+  if (Object.keys(updates).length) await update(dayRef, updates);
 
-  await dayRef.child(`${role}/seenAt`).transaction(current => {
+  await runTransaction(child(dayRef, `${role}/seenAt`), current => {
     return current || new Date().toISOString();
   });
 }
@@ -154,8 +151,8 @@ export async function saveQotdAnswer(
   const cleanText = text.trim();
   if (!cleanText) throw new Error('answer is empty');
 
-  const dayRef = db.ref(`qotd/${dateKey}`);
-  const snap = await dayRef.once('value');
+  const dayRef = ref(db, `qotd/${dateKey}`);
+  const snap = await get(dayRef);
   const now = new Date().toISOString();
   const existingSeenAt = snap.child(`${role}/seenAt`).val();
   const updates: Record<string, unknown> = {
@@ -168,61 +165,55 @@ export async function saveQotdAnswer(
 
   if (!snap.child('q').exists()) updates.q = question;
   if (!snap.child('category').exists()) updates.category = category;
-  await dayRef.update(updates);
+  await update(dayRef, updates);
 }
 
 export function voteQotd(dateKey: string, voter: UserRole, active: boolean): Promise<void> {
   const field = voter === 'me' ? 'meVotedHer' : 'herVotedMe';
-  return db.ref(`qotd/${dateKey}/votes/${field}`).set(active);
+  return set(ref(db, `qotd/${dateKey}/votes/${field}`), active);
 }
 
 export async function getHerConfig(): Promise<HerConfig | null> {
-  const snap = await db.ref('config/her').once('value');
+  const snap = await get(ref(db, 'config/her'));
   return snap.val();
 }
 
 export function subscribeHerConfig(callback: (config: HerConfig | null) => void): () => void {
-  const ref = db.ref('config/her');
-  const listener = ref.on('value', snap => callback(snap.val()));
-  return () => ref.off('value', listener);
+  return onValue(ref(db, 'config/her'), snap => callback(snap.val()));
 }
 
 export function saveHerConfig(config: HerConfig): Promise<void> {
-  return db.ref('config/her').set(config);
+  return set(ref(db, 'config/her'), config);
 }
 
 export function removeHerConfig(): Promise<void> {
-  return db.ref('config/her').remove();
+  return remove(ref(db, 'config/her'));
 }
 
 export function subscribeTimezoneConfig(
   callback: (config: Partial<TimezoneConfig> | null) => void,
   onError: (error: Error) => void
 ): () => void {
-  const ref = db.ref('config/timezones');
-  const listener = ref.on('value', snap => callback(snap.val()), error => onError(error));
-  return () => ref.off('value', listener);
+  return onValue(ref(db, 'config/timezones'), snap => callback(snap.val()), error => onError(error));
 }
 
 export function saveTimezoneConfig(config: TimezoneConfig): Promise<void> {
-  return db.ref('config/timezones').set(config);
+  return set(ref(db, 'config/timezones'), config);
 }
 
 export function subscribeNextVisit(
   callback: (visit: NextVisit | null) => void,
   onError: (error: Error) => void
 ): () => void {
-  const ref = db.ref('config/nextVisit');
-  const listener = ref.on('value', snap => callback(snap.val()), error => onError(error));
-  return () => ref.off('value', listener);
+  return onValue(ref(db, 'config/nextVisit'), snap => callback(snap.val()), error => onError(error));
 }
 
 export function saveNextVisit(visit: NextVisit): Promise<void> {
-  return db.ref('config/nextVisit').set(visit);
+  return set(ref(db, 'config/nextVisit'), visit);
 }
 
 export function clearNextVisit(): Promise<void> {
-  return db.ref('config/nextVisit').remove();
+  return remove(ref(db, 'config/nextVisit'));
 }
 
 function normalizeQotdAnswer(value: unknown): QotdAnswer | null {
@@ -238,23 +229,21 @@ function normalizeQotdAnswer(value: unknown): QotdAnswer | null {
 
 
 export function subscribeWeekly(cb: (w: WeeklyActivity | null) => void): () => void {
-  const ref = db.ref(`weekly/${weekKeyForDate()}`);
-  const listener = ref.on('value', snap => cb(snap.val()));
-  return () => ref.off('value', listener);
+  return onValue(ref(db, `weekly/${weekKeyForDate()}`), snap => cb(snap.val()));
 }
 
 export async function getWeekly(weekKey: string): Promise<WeeklyActivity | null> {
-  const snap = await db.ref(`weekly/${weekKey}`).once('value');
+  const snap = await get(ref(db, `weekly/${weekKey}`));
   return snap.val();
 }
 
 export async function saveWeekly(weekKey: string, suggestion: string): Promise<void> {
   // Concurrent logins must not overwrite an existing suggestion or its seen flags.
-  await db.ref(`weekly/${weekKey}`).transaction(existing => existing || {
+  await runTransaction(ref(db, `weekly/${weekKey}`), existing => existing || {
     weekKey, suggestion, createdAt: new Date().toISOString(), seenBy: { me: false, her: false }
   });
 }
 
 export async function markWeeklySeen(weekKey: string, role: 'me' | 'her'): Promise<void> {
-  await db.ref(`weekly/${weekKey}/seenBy/${role}`).set(true);
+  await set(ref(db, `weekly/${weekKey}/seenBy/${role}`), true);
 }

@@ -1,21 +1,29 @@
-import type firebase from 'firebase/compat/app';
+import type { User } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  onAuthStateChanged,
+  sendPasswordResetEmail as fbSendPasswordResetEmail,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signOut as fbSignOut
+} from 'firebase/auth';
 import type { CurrentUser } from '../types/models';
 import { ownerDisplay, ownerEmail } from '../config/firebase';
-import { auth, firebase as firebaseCompat } from './firebaseClient';
+import { auth } from './firebaseClient';
 import { getHerConfig } from './databaseApi';
 
 export async function configureAuthPersistence(): Promise<void> {
-  await auth.setPersistence(firebaseCompat.auth.Auth.Persistence.LOCAL);
+  await setPersistence(auth, browserLocalPersistence);
 }
 
 export async function signIn(email: string, password: string): Promise<void> {
-  await auth.signInWithEmailAndPassword(email, password);
+  await signInWithEmailAndPassword(auth, email, password);
 }
 
 export const passwordResetSentMessage = 'If an account exists for that email, a reset link is on its way.';
 
 export async function sendPasswordResetEmail(email: string): Promise<void> {
-  await auth.sendPasswordResetEmail(email);
+  await fbSendPasswordResetEmail(auth, email);
 }
 
 export function passwordResetFailureMessage(error: unknown): string | null {
@@ -29,11 +37,11 @@ export function passwordResetFailureMessage(error: unknown): string | null {
 }
 
 export async function signOut(): Promise<void> {
-  await auth.signOut();
+  await fbSignOut(auth);
 }
 
-export function onAuthChanged(callback: (user: firebase.User | null) => void): () => void {
-  return auth.onAuthStateChanged(callback);
+export function onAuthChanged(callback: (user: User | null) => void): () => void {
+  return onAuthStateChanged(auth, callback);
 }
 
 export async function resolveCurrentUser(email: string): Promise<CurrentUser> {

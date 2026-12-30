@@ -3,7 +3,8 @@ import type { HomeDeskData } from '../utils/homeDesk';
 import type { WhoopTab } from '../pages/WhoopPage';
 import type { RoseMessage, RoseModel, WeeklyActivity } from '../types/models';
 import type { OptionCsvPreview, OptionDraft } from '../utils/financeOptions';
-import type { AtlasEntry, AtlasSection, CurrentUser, DriveDoc, DriveOwner, FinanceKind, FunOwner, FunPack, Game, HerConfig, NextVisit, PageId, QotdDay, QotdScoreView, TimezoneConfig, Transaction, WorkTask, WorkoutDayType, WorkoutProgramDay, WorkoutSession } from '../types/models';
+import type { AtlasEntry, AtlasPinConfig, AtlasSection, CurrentUser, DriveDoc, DriveOwner, FinanceKind, FunOwner, FunPack, Game, HerConfig, NextVisit, PageId, QotdDay, QotdScoreView, TimezoneConfig, Transaction, WorkTask, WorkoutDayType, WorkoutProgramDay, WorkoutSession } from '../types/models';
+import { isAtlasUnlockedThisSession } from '../utils/pin';
 import type { MediaPick } from '../utils/media';
 import { DEFAULT_TIMEZONE_CONFIG } from '../utils/timezones';
 
@@ -73,6 +74,9 @@ export interface AppState {
   homeDesk: HomeDeskData | null;
   deskEditingCountdown: boolean;
   deskChoosingMood: boolean;
+  atlasPinConfig: AtlasPinConfig | null;
+  atlasUnlocked: boolean;
+  atlasPinError: string;
 }
 
 export const state: AppState = {
@@ -140,5 +144,8 @@ export const state: AppState = {
   whoopTab: 'sleep',
   homeDesk: null,
   deskEditingCountdown: false,
-  deskChoosingMood: false
+  deskChoosingMood: false,
+  atlasPinConfig: null,
+  atlasUnlocked: isAtlasUnlockedThisSession(),
+  atlasPinError: ''
 };

@@ -29,8 +29,28 @@ export function filteredEntries(state: AppState): AtlasEntry[] {
   return [...list].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
+function isAtlasLocked(state: AppState): boolean {
+  return state.atlasSection === 'protected' && !!state.atlasPinConfig && !state.atlasUnlocked;
+}
+
+function renderProtectedGate(state: AppState): string {
+  if (!state.atlasPinConfig) {
+    return `<div class="empty-state atlas-pin-gate">
+      no PIN set for this section yet.
+      <button class="btn-ghost" data-action="nav" data-page="settings">set one up in Settings</button>
+    </div>`;
+  }
+  return `<div class="atlas-pin-gate">
+    <p class="atlas-pin-label">this section is locked. enter the PIN to view it.</p>
+    <input class="auth-input" id="atlas-pin-entry" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="Enter PIN">
+    ${state.atlasPinError ? `<p class="atlas-pin-error">${esc(state.atlasPinError)}</p>` : ''}
+    <button type="button" class="btn-primary" data-action="atlas-pin-submit">unlock</button>
+  </div>`;
+}
+
 export function renderAtlasPage(state: AppState): string {
-  const list = filteredEntries(state);
+  const locked = isAtlasLocked(state);
+  const list = locked ? [] : filteredEntries(state);
   const active = sections.find(section => section.key === state.atlasSection) || sections[0];
   return `<section class="page active" id="page-atlas">
     <div class="page-header"><div><div class="page-title">Atlas</div><div class="page-sub">two spaces for the stories you both want to keep</div></div><div class="page-actions"><button class="btn-ghost" data-action="export-atlas-pdf">PDF all stories</button><button class="btn-accent" data-action="open-entry-modal">+ write</button></div></div>
@@ -41,11 +61,12 @@ export function renderAtlasPage(state: AppState): string {
         </button>`).join('')}
       </div>
       <div class="atlas-section-title">${active.name}</div>
+      ${locked ? renderProtectedGate(state) : `
       <input class="auth-input atlas-search" id="atlas-search" placeholder="search entries..." aria-label="Search entries" value="${esc(state.atlasSearch)}" data-action="atlas-search">
       <div class="atlas-filter">
         ${(['all', 'me', 'her'] as const).map(filter => `<button class="gtab ${state.entryFilter === filter ? 'active' : ''}" data-action="atlas-filter" data-filter="${filter}">${filter === 'all' ? 'all' : filter === 'me' ? 'mine' : 'hers'}</button>`).join('')}
       </div>
-      <div class="entries-grid" id="entries-list">${renderEntriesList(state, list)}</div>
+      <div class="entries-grid" id="entries-list">${renderEntriesList(state, list)}</div>`}
     </div>
   </section>`;
 }

@@ -2,11 +2,19 @@ import type { AppState } from '../state/appState';
 import { esc } from '../utils/sanitize';
 import { mergeTimezoneConfig } from '../utils/timezones';
 
+function fmtPinSetBy(state: AppState): string {
+  const pin = state.atlasPinConfig;
+  if (!pin) return '';
+  const who = pin.setBy === state.currentUser?.email ? 'you' : pin.setBy ? esc(pin.setBy) : 'someone';
+  return ` — set by ${who}`;
+}
+
 export function renderSettingsPage(state: AppState): string {
   const her = state.herConfig;
   const tz = mergeTimezoneConfig(state.timezoneConfig);
   const visit = state.nextVisit;
   const isOwner = state.currentUser?.role === 'me';
+  const pin = state.atlasPinConfig;
   return `<section class="page active" id="page-settings">
     <div class="page-header"><div><div class="page-title">Settings</div><div class="page-sub">manage who can sign in</div></div></div>
     <div class="settings-stack">
@@ -28,6 +36,17 @@ export function renderSettingsPage(state: AppState): string {
         </div>
         <div id="her-status" class="settings-muted settings-status">${her?.email ? `✓ ${esc(her.email)} can sign in as "${esc(her.display || 'Her')}"` : 'no one added yet'}</div>
       </div>` : ''}
+      <div class="settings-card">
+        <div class="settings-card-title">atlas protected-section PIN</div>
+        <div class="settings-muted settings-help">locks the "Our relation with protection" tab in Atlas behind a short passcode. Either of you can set or change it; it applies to whoever is signed in, on any device.</div>
+        <div class="field"><label class="field-label" for="atlas-pin-new">new PIN <span class="label-note">(4-8 digits)</span></label><input class="field-input" id="atlas-pin-new" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"></div>
+        <div class="field"><label class="field-label" for="atlas-pin-confirm">confirm PIN</label><input class="field-input" id="atlas-pin-confirm" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"></div>
+        <div class="settings-actions">
+          <button class="btn-primary" data-action="save-atlas-pin">${pin ? 'change PIN' : 'set PIN'}</button>
+          <button class="btn-ghost ${pin ? '' : 'hidden'}" data-action="remove-atlas-pin">remove lock</button>
+        </div>
+        <div class="settings-muted settings-status">${pin ? `✓ protected section is locked${fmtPinSetBy(state)}` : 'no PIN set — the protected section is open to anyone signed in'}</div>
+      </div>
       <div class="settings-card">
         <div class="settings-card-title">long-distance clocks</div>
         <div class="settings-muted settings-help">home shows both cities and the other person's local-day status.</div>

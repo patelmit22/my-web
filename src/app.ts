@@ -17,7 +17,9 @@ import {
   markQotdSeen,
   type DataMap,
   type DataPath,
+  removeAtlasPinConfig,
   removeHerConfig,
+  saveAtlasPinConfig,
   saveEntry as saveEntryApi,
   saveFunPack as saveFunPackApi,
   saveGame as saveGameApi,
@@ -28,6 +30,7 @@ import {
   saveTimezoneConfig as saveTimezoneConfigApi,
   saveTransaction,
   saveTransactions,
+  subscribeAtlasPinConfig,
   subscribeHerConfig,
   subscribeNextVisit,
   subscribeList,
@@ -57,6 +60,7 @@ import { hasQotdAnswer } from './utils/qotdScore';
 import { DEFAULT_TIMEZONE_CONFIG, isValidTimezone, mergeTimezoneConfig } from './utils/timezones';
 import { dateFromSessionKey, dayTypeFor, sessionKey } from './utils/workoutSchedule';
 import { renderAuthPage } from './pages/AuthPage';
+import { clearAtlasUnlock, hashPin, markAtlasUnlockedThisSession } from './utils/pin';
 
 export class DashboardApp {
   private readonly toast = new Toast();
@@ -341,6 +345,10 @@ export class DashboardApp {
         this.lightbox.close();
         this.closeFunViewer();
       }
+      if (event.key === 'Enter' && target.id === 'atlas-pin-entry') {
+        event.preventDefault();
+        void this.submitAtlasPin();
+      }
       trapModalTab(event);
     });
 
@@ -470,6 +478,8 @@ export class DashboardApp {
       case 'signout':
         if (confirm('sign out?')) {
           this.closeAccountMenus(false);
+          clearAtlasUnlock();
+          state.atlasUnlocked = false;
           await signOut();
         }
         break;
@@ -712,6 +722,7 @@ export class DashboardApp {
         break;
       case 'atlas-section':
         state.atlasSection = target.dataset.section as AtlasSection;
+        state.atlasPinError = '';
         this.renderMainOnly();
         break;
       case 'choose-media':
@@ -796,6 +807,18 @@ export class DashboardApp {
         break;
       case 'remove-her':
         if (confirm('remove her access? she will not be able to sign in until added again.')) await removeHerConfig();
+        break;
+      case 'save-atlas-pin':
+        await this.saveAtlasPin();
+        break;
+      case 'remove-atlas-pin':
+        if (confirm('remove the protected-section PIN? it will be open to anyone signed in.')) {
+          await removeAtlasPinConfig();
+          this.toast.show('PIN removed', 'ok');
+        }
+        break;
+      case 'atlas-pin-submit':
+        await this.submitAtlasPin();
         break;
       case 'save-timezones':
         await this.saveTimezones();
@@ -1074,6 +1097,12 @@ export class DashboardApp {
       subscribeHerConfig(config => {
         state.herConfig = config;
         rerenderSettings();
+      }),
+      subscribeAtlasPinConfig(config => {
+        state.atlasPinConfig = config;
+        if (!config) state.atlasUnlocked = false;
+        rerenderSettings();
+        if (state.activePage === 'atlas') this.renderMainOnly();
       }),
       subscribeTimezoneConfig(config => {
         state.timezoneConfig = mergeTimezoneConfig(config);
@@ -2295,6 +2324,36 @@ export class DashboardApp {
     if (email === state.currentUser.email) return this.toast.show("that's your own email", 'err');
     await saveHerConfig({ email, display, addedBy: state.currentUser.email, addedAt: new Date().toISOString() });
     this.toast.show('saved — she can sign in now', 'ok');
+  }
+
+  private async saveAtlasPin(): Promise<void> {
+    if (!state.currentUser) return;
+    const pin = formValue(document, '#atlas-pin-new');
+    const confirmPin = formValue(document, '#atlas-pin-confirm');
+    if (!/^\d{4,8}$/.test(pin)) return this.toast.show('PIN must be 4-8 digits', 'err');
+    if (pin !== confirmPin) return this.toast.show("those two PINs don't match", 'err');
+    const hash = await hashPin(pin);
+    await saveAtlasPinConfig({ hash, setBy: state.currentUser.email, setAt: new Date().toISOString() });
+    markAtlasUnlockedThisSession();
+    state.atlasUnlocked = true;
+    this.toast.show('protected-section PIN saved', 'ok');
+    this.renderMainOnly();
+  }
+
+  private async submitAtlasPin(): Promise<void> {
+    const pin = formValue(document, '#atlas-pin-entry');
+    if (!pin) return;
+    const expected = state.atlasPinConfig?.hash;
+    if (!expected) return;
+    const hash = await hashPin(pin);
+    if (hash === expected) {
+      markAtlasUnlockedThisSession();
+      state.atlasUnlocked = true;
+      state.atlasPinError = '';
+    } else {
+      state.atlasPinError = 'wrong PIN, try again';
+    }
+    this.renderMainOnly();
   }
 
   private async saveTimezones(): Promise<void> {

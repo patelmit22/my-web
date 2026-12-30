@@ -2,7 +2,7 @@ import { child, get, onValue, ref, remove, runTransaction, set, update } from 'f
 import type { WeeklyActivity } from '../types/models';
 import { omitUndefined } from '../utils/omitUndefined';
 import { weekKeyForDate } from '../utils/qotdDates';
-import type { AtlasEntry, FunPack, Game, HerConfig, NextVisit, QotdAnswer, QotdCategory, QotdDay, TimezoneConfig, Transaction, UserRole, WorkTask } from '../types/models';
+import type { AtlasEntry, AtlasPinConfig, FunPack, Game, HerConfig, NextVisit, QotdAnswer, QotdCategory, QotdDay, TimezoneConfig, Transaction, UserRole, WorkTask } from '../types/models';
 import { db } from './firebaseClient';
 
 export type DataPath = 'entries' | 'txns' | 'tasks' | 'games' | 'funPacks' | 'qotd';
@@ -188,6 +188,18 @@ export function saveHerConfig(config: HerConfig): Promise<void> {
 
 export function removeHerConfig(): Promise<void> {
   return remove(ref(db, 'config/her'));
+}
+
+export function subscribeAtlasPinConfig(callback: (config: AtlasPinConfig | null) => void): () => void {
+  return onValue(ref(db, 'config/atlasPin'), snap => callback(snap.val()));
+}
+
+export function saveAtlasPinConfig(config: AtlasPinConfig): Promise<void> {
+  return set(ref(db, 'config/atlasPin'), config);
+}
+
+export function removeAtlasPinConfig(): Promise<void> {
+  return remove(ref(db, 'config/atlasPin'));
 }
 
 export function subscribeTimezoneConfig(

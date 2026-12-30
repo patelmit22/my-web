@@ -13,6 +13,12 @@ export interface HerConfig {
   addedAt?: string;
 }
 
+export interface AtlasPinConfig {
+  hash: string;
+  setBy?: string;
+  setAt?: string;
+}
+
 export interface TimezoneConfig {
   meTz: string;
   herTz: string;

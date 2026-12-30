@@ -12,7 +12,19 @@
   -webkit-backdrop-filter:blur(20px);
   padding:1.4rem 0;
   display:flex;flex-direction:column;align-items:center;
-  position:sticky;top:0;height:100vh;
+  /*
+    An explicit height:100vh here used to cap the sidebar's own box at one
+    viewport tall. On a page taller than the sidebar's grid row would
+    otherwise need (e.g. a long Work board), a fixed height stops the grid
+    from stretching this item to match the row, which gives position:sticky
+    too short a containing block to stick in — it detaches and scrolls away
+    well before the page actually ends. min-height plus an explicit
+    align-self:stretch keeps the sidebar at least one viewport tall (so it
+    still looks full-height on short pages) while letting it stretch to the
+    full row height on long ones, so sticky has room to stay pinned for the
+    whole scroll.
+  */
+  position:sticky;top:0;min-height:100vh;align-self:stretch;
   z-index:50;
 }
 .sb-logo{

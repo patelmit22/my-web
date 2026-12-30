@@ -136,10 +136,17 @@
   specifically, anything that puts a long one-line description next to
   action buttons inside a half-width column. Give those their full width
   back instead of splitting them in two.
+
+  The #app-screen prefix isn't decorative: pages.css defines its own
+  unconditional .finance-grid{grid-template-columns:repeat(2,...)} rule
+  later in the final CSS bundle than this file, at the same specificity,
+  so a plain ".finance-grid" here would lose that tie by source order and
+  silently do nothing in this width range. Scoping to #app-screen raises
+  specificity so this override always wins regardless of import order.
 */
 @media(min-width:901px) and (max-width:1200px){
-  .finance-grid{grid-template-columns:1fr}
-  .entries-grid{grid-template-columns:1fr}
+  #app-screen .finance-grid{grid-template-columns:1fr}
+  #app-screen .entries-grid{grid-template-columns:1fr}
 }
 
 @media (max-width:900px){
